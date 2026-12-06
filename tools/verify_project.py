@@ -9,7 +9,7 @@
      - 使用 s9pack.selftest() 做 S9C1 容器封装/解包回环校验
   2. 参考数据表 data/prores_modes_table.csv：确认 95 条 ProRes 模式记录完整
   3. 工具自检：mlprores.py selftest / mlprores4k.py selftest / mlbootprobe.py selftest
-  4. 可选原厂固件交叉校验（存在 firmware/ 或 LUMIX_FW_DIR 或 ../magiclumix/20_固件数据_FIRMWARE/ 时自动执行；
+  4. 可选原厂固件交叉校验（存在 firmware/ 或设置 LUMIX_FW_DIR 环境变量时自动执行；
      传入 --require-fw 时缺失即报错）：
      - 核对 06_compress_pr.unpacked.bin 与 09_postboot3_r.bin 的 SHA-256
      - 核对 6 处关键固件锚点（0x11C774A20 / 0x11F0ED7F8 / 0x11EE73AA8 / 0x11E007370 / 0x11C339188 / 0x11C87EF50）
@@ -176,6 +176,8 @@ def main() -> int:
          [py, os.path.join("tools", "quick_unlock.py"), "--self-check"]),
         ("8. build_web.py --check（离线 WebUSB+WebSerial 网页激活器字节码 100% 同步校验）",
          [py, os.path.join("tools", "build_web.py"), "--check"]),
+        ("8b. web_server.py --self-check（本机 WinUSB 桥接服务离线自检）",
+         [py, os.path.join("tools", "web_server.py"), "--self-check"]),
     ]:
         if not run_step(title, cmd):
             failures += 1

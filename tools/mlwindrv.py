@@ -1,75 +1,68 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""mlwindrv.py - Windows USB driver diagnostics for LUMIX DC-S9 (VID_04DA & PID_2370).
+r"""mlwindrv.py - Windows USB driver & interface GUID diagnostics for LUMIX DC-S9.
 
-Chrome/Edge expose a device to WebUSB on Windows ONLY when its devnode is bound to
-WinUSB / libusbK / libusb0 / libusb-win32 (a so-called "WinUSB-compatible" driver).
-Stock Panasonic enumeration binds usbccgp (composite) plus mass-storage / MTP class
-drivers, which Chrome cannot open -- the device therefore never appears in the
-requestDevice() picker even though Windows sees it fine.
+Checks BOTH:
+  - VID_04DA & PID_2370 (Service Mode)
+  - VID_04DA & PID_FFFE (CDC-ACM Serial Console, COMx)
 
-macOS has no such restriction (IOKit opens vendor-specific interfaces directly),
-which is exactly why the web activator works on macOS and fails on Windows.
-
-This module enumerates every present USB devnode, matches VID_04DA&PID_2370 (and its
-composite child interfaces MI_xx), reads the bound service name and the CM problem
-code, and returns a classification plus ready-to-print operator guidance.
+Crucial Windows finding verified on live DC-S9 hardware:
+  Windows 10/11 automatically binds 04DA:2370 to stock `@winusb.inf` (Service=WINUSB)
+  via MS_COMP_WINUSB, which lets Python WinUSB (`mlservice.py`) open the device
+  immediately via GUID_DEVINTERFACE_USB_DEVICE -- WITHOUT writing `DeviceInterfaceGUIDs`
+  under `Device Parameters`.
+  However, Chromium WebUSB on Windows requires a WinUSB interface GUID (`DeviceInterfaceGUIDs`)
+  to expose the device in `navigator.usb.requestDevice()`. Without it, Chrome/Edge shows
+  "无兼容设备" even while the batch wizard works 100% cleanly!
 
 Usage:
   python tools/mlwindrv.py                 # human report + verdict
   python tools/mlwindrv.py --json          # machine readable
-  python tools/mlwindrv.py --quiet         # exit code only (0 = WinUSB ready)
+  python tools/mlwindrv.py --quiet         # exit code only (0 = ready)
 """
 import argparse
+import ctypes
 import json
 import os
 import sys
 
 VID = 0x04DA
-PID = 0x2370
+PID_SERVICE = 0x2370
+PID_SERIAL = 0xFFFE
 WANT_VID = "VID_04DA"
-WANT_PID = "PID_2370"
+WANT_PID_SERVICE = "PID_2370"
+WANT_PID_SERIAL = "PID_FFFE"
 
-# SetupAPI / CfgMgr32 constants
 DIGCF_PRESENT = 0x00000002
 DIGCF_ALLCLASSES = 0x00000004
 SPDRP_DEVICEDESC = 0x00000000
 SPDRP_HARDWAREID = 0x00000001
 SPDRP_SERVICE = 0x00000004
-SPDRP_CLASS = 0x00000007
-SPDRP_CLASSGUID = 0x00000008
 SPDRP_FRIENDLYNAME = 0x0000000C
 SPDRP_LOCATION_INFORMATION = 0x0000000D
-SPDRP_ENUMERATOR_NAME = 0x00000016
 CM_LOCATE_DEVNODE_NORMAL = 0x00000000
+CM_PROB_NONE = 0
 CM_PROB_NOT_CONFIGURED = 1
 CM_PROB_DEVLOADER_FAILED = 2
-CM_PROB_FAILED_INSTALL = 28
 CM_PROB_DISABLED = 22
-CM_PROB_NONE = 0
+CM_PROB_FAILED_INSTALL = 28
 
-# Service names that a Chromium browser (WebUSB) is able to open on Windows.
 WINUSB_OK_SERVICES = {"winusb", "libusbk", "libusb0", "libusb-win32", "libusbk3"}
-# Services that mean "Windows owns the device with a class driver" -> invisible to WebUSB.
 CLASS_DRIVER_SERVICES = {
-    "usbccgp": "USB 复合设备（composite）父节点，Chrome 无法直接打开",
-    "usbstor": "USB 大容量存储（存储卡被 Windows 挂载为磁盘）",
+    "usbccgp": "USB 复合设备（composite）父节点",
+    "usbstor": "USB 大容量存储（存储卡被挂载为磁盘）",
     "usbvideo": "USB 视频类（UVC）",
     "usbaudio": "USB 音频类（UAC）",
-    "usbprint": "USB 打印类",
     "wudfrd": "用户态驱动框架（WUDF / MTP 便携设备）",
-    "mtp": "MTP 媒体传输协议（相机照片传输模式）",
-    "usbhub": "USB 集线器",
+    "mtp": "MTP 媒体传输协议（照片传输模式）",
     "hidclass": "HID 人机接口",
-    "usbser": "USB CDC 串口（相机已处于串口模式）",
-    "cdc": "USB CDC 类驱动",
+    "usbser": "USB CDC 串行设备（相机已处于串口模式）",
 }
-
 PROBLEM_TEXT = {
     CM_PROB_NONE: "正常",
     CM_PROB_NOT_CONFIGURED: "未配置（驱动未安装）",
     CM_PROB_DEVLOADER_FAILED: "驱动加载失败",
-    CM_PROB_FAILED_INSTALL: "驱动未安装（设备管理器中的『其他设备 / 未知设备』）",
+    CM_PROB_FAILED_INSTALL: "驱动未安装（其他设备 / 未知设备）",
     CM_PROB_DISABLED: "已被禁用",
 }
 
@@ -79,8 +72,6 @@ def _is_windows() -> bool:
 
 
 def _load():
-    """Late-bind SetupAPI / CfgMgr32 so the module imports cleanly on macOS & Linux."""
-    import ctypes
     from ctypes import wintypes
 
     setupapi = ctypes.WinDLL("setupapi", use_last_error=True)
@@ -119,11 +110,10 @@ def _load():
         ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD),
         wintypes.DWORD, wintypes.DWORD,
     ]
-    return ctypes, wintypes, setupapi, cfgmgr, SP_DEVINFO_DATA
+    return wintypes, setupapi, cfgmgr, SP_DEVINFO_DATA
 
 
 def _prop_str(setupapi, hdev, info, prop, size=1024):
-    import ctypes
     from ctypes import wintypes
     buf = ctypes.create_string_buffer(size)
     needed = wintypes.DWORD(0)
@@ -133,9 +123,7 @@ def _prop_str(setupapi, hdev, info, prop, size=1024):
     if not ok:
         return None
     raw = buf.raw[: needed.value]
-    # REG_MULTI_SZ (hardware ids) is NUL-separated UTF-16LE
-    txt = raw.decode("utf-16-le", "ignore")
-    return txt.rstrip("\x00")
+    return raw.decode("utf-16-le", "ignore").rstrip("\x00")
 
 
 def _hwids(raw):
@@ -156,12 +144,41 @@ def _problem(cfgmgr, instance_id):
     return int(status.value), int(problem.value)
 
 
+def _read_dev_params(instance_id: str) -> dict:
+    """Read DeviceInterfaceGUIDs / DeviceInterfaceGUID / PortName from HKLM Enum Device Parameters."""
+    out = {"interface_guids": [], "port_name": None}
+    if not _is_windows() or not instance_id:
+        return out
+    try:
+        import winreg
+        subkey = r"SYSTEM\CurrentControlSet\Enum\%s\Device Parameters" % instance_id
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, subkey) as k:
+            for val_name in ("DeviceInterfaceGUIDs", "DeviceInterfaceGUID"):
+                try:
+                    val, _vtype = winreg.QueryValueEx(k, val_name)
+                    if isinstance(val, list):
+                        out["interface_guids"].extend([x for x in val if x])
+                    elif isinstance(val, str) and val.strip():
+                        out["interface_guids"].append(val.strip())
+                except FileNotFoundError:
+                    pass
+            try:
+                pname, _ = winreg.QueryValueEx(k, "PortName")
+                if isinstance(pname, str) and pname.strip():
+                    out["port_name"] = pname.strip()
+            except FileNotFoundError:
+                pass
+    except OSError:
+        pass
+    return out
+
+
 def enumerate_devnodes():
-    """Return every present USB devnode whose hardware id matches VID_04DA&PID_2370."""
+    """Return every present USB devnode matching DC-S9 service (04DA:2370) or serial (04DA:FFFE)."""
     if not _is_windows():
         return []
     try:
-        ctypes, wintypes, setupapi, cfgmgr, SP_DEVINFO_DATA = _load()
+        wintypes, setupapi, cfgmgr, SP_DEVINFO_DATA = _load()
     except Exception:
         return []
 
@@ -183,10 +200,15 @@ def enumerate_devnodes():
 
             hw = _hwids(_prop_str(setupapi, hdev, info, SPDRP_HARDWAREID))
             joined = " ".join(hw).upper()
-            if WANT_VID not in joined or WANT_PID not in joined:
+            if WANT_VID not in joined:
+                continue
+            if WANT_PID_SERVICE in joined:
+                role = "service"
+            elif WANT_PID_SERIAL in joined:
+                role = "serial"
+            else:
                 continue
 
-            # Instance id
             sz = wintypes.DWORD(0)
             buf = ctypes.create_unicode_buffer(512)
             setupapi.SetupDiGetDeviceInstanceIdW(
@@ -194,7 +216,7 @@ def enumerate_devnodes():
             )
             inst = buf.value or ""
 
-            status, problem = _problem(cfgmgr, inst)
+            _status, problem = _problem(cfgmgr, inst)
             svc = _prop_str(setupapi, hdev, info, SPDRP_SERVICE) or ""
             desc = (
                 _prop_str(setupapi, hdev, info, SPDRP_FRIENDLYNAME)
@@ -202,7 +224,11 @@ def enumerate_devnodes():
                 or ""
             )
             loc = _prop_str(setupapi, hdev, info, SPDRP_LOCATION_INFORMATION) or ""
+            dp = _read_dev_params(inst)
+            is_winusb = svc.strip().lower() in WINUSB_OK_SERVICES
+            has_guid = bool(dp["interface_guids"])
             out.append({
+                "role": role,
                 "instance_id": inst,
                 "description": desc,
                 "service": svc,
@@ -211,143 +237,185 @@ def enumerate_devnodes():
                 "problem": problem,
                 "problem_text": PROBLEM_TEXT.get(problem, "问题码 %s" % problem),
                 "is_composite_child": "&MI_" in joined,
-                "winusb_ready": svc.strip().lower() in WINUSB_OK_SERVICES,
+                "interface_guids": dp["interface_guids"],
+                "port_name": dp["port_name"],
+                "winusb_ready": is_winusb,
+                "webusb_ready": is_winusb and has_guid,
             })
     finally:
         setupapi.SetupDiDestroyDeviceInfoList(hdev)
 
-    out.sort(key=lambda d: (d["is_composite_child"], d["instance_id"]))
+    out.sort(key=lambda d: (0 if d["role"] == "serial" else 1, d["is_composite_child"], d["instance_id"]))
     return out
 
 
 def diagnose():
-    """Classify the current Windows USB driver situation for 04DA:2370."""
+    """Classify the current Windows USB driver & mode situation for DC-S9."""
     if not _is_windows():
         return {
             "platform": sys.platform,
             "applicable": False,
             "found": False,
             "winusb_ready": False,
+            "webusb_ready": False,
+            "serial_ready": False,
             "verdict": "not-windows",
-            "verdict_text": "当前系统非 Windows，WebUSB 无需 WinUSB 驱动替换（macOS 直接可用）。",
+            "verdict_text": "当前系统非 Windows，WebUSB 无需 WinUSB 驱动替换（macOS / Linux 直接可用）。",
             "devices": [],
             "actions": [],
         }
 
     devs = enumerate_devnodes()
-    if not devs:
-        return {
-            "platform": "windows",
-            "applicable": True,
-            "found": False,
-            "winusb_ready": False,
-            "verdict": "absent",
-            "verdict_text": (
-                "Windows 上完全没有看到 VID_04DA / PID_2370 的任何节点。"
-                "相机要么没进服务模式、要么线/口不通、要么被系统静默吞掉。"
-            ),
-            "devices": [],
-            "actions": [
-                "确认相机已关机，然后同时按住【回放 + AF-ON + 方向下】再拨电源开关开机，松手。",
-                "确认用的是支持数据的 USB-C 线（不是纯充电线），并直接插主板后置 USB 口，不要过 Hub。",
-                "换一根线 / 换一个口再试；必要时换一台电脑排除线材与端口。",
-                "若设备管理器里出现『其他设备 / 未知设备』带黄色感叹号，那正是它 —— 按下面 Zadig 流程绑定 WinUSB。",
-            ],
-        }
+    serial_devs = [d for d in devs if d["role"] == "serial"]
+    svc_devs = [d for d in devs if d["role"] == "service"]
 
-    ready = [d for d in devs if d["winusb_ready"]]
-    if ready:
+    if serial_devs:
+        ports = [d["port_name"] for d in serial_devs if d.get("port_name")]
+        port_hint = ", ".join(ports) if ports else "COMx"
         return {
             "platform": "windows",
             "applicable": True,
             "found": True,
             "winusb_ready": True,
-            "verdict": "ready",
-            "verdict_text": "已绑定 WinUSB 兼容驱动，Chrome/Edge 的 WebUSB 可以直接看到设备。",
+            "webusb_ready": False,
+            "serial_ready": True,
+            "ports": ports,
+            "verdict": "serial-ready",
+            "verdict_text": (
+                f"相机已处于调试串口模式（VID_04DA&PID_FFFE -> {port_hint}），"
+                "此时已不需要第 1 步 WebUSB（点击第 1 步必然显示无兼容设备），"
+                "请直接跳到第 2 步连接串口安装 ProRes！"
+            ),
+            "devices": devs,
+            "actions": [
+                f"网页端：跳过第 1 步，直接点击第 2 步「连接相机串口」并选择 {port_hint}。",
+                "批处理向导：直接运行「一键启动_ProRes解锁向导.bat」会自动识别该串口。",
+            ],
+        }
+
+    if not svc_devs:
+        return {
+            "platform": "windows",
+            "applicable": True,
+            "found": False,
+            "winusb_ready": False,
+            "webusb_ready": False,
+            "serial_ready": False,
+            "verdict": "absent",
+            "verdict_text": (
+                "Windows 上当前未检测到在线的 DC-S9 服务模式 (04DA:2370) 或串口 (04DA:FFFE) 节点。"
+                "请确认相机已进入服务模式并用支持数据的 USB 3 数据线直连电脑。"
+            ),
+            "devices": [],
+            "actions": [
+                "确认相机已关机，同时按住【回放键(Playback) + AF-ON + 方向键下(Down)】拨动电源开机，松手。",
+                "使用支持数据的 USB 3.0+ 数据线直连主板 USB 3 接口（不要用纯充电线或廉价 Hub）。",
+                "若设备管理器出现带黄色感叹号的未知设备，再用 Zadig 为 04DA:2370 绑定 WinUSB。",
+            ],
+        }
+
+    webusb_ok = [d for d in svc_devs if d["webusb_ready"]]
+    if webusb_ok:
+        return {
+            "platform": "windows",
+            "applicable": True,
+            "found": True,
+            "winusb_ready": True,
+            "webusb_ready": True,
+            "serial_ready": False,
+            "verdict": "winusb-full",
+            "verdict_text": "04DA:2370 已绑定 WinUSB 且具备 DeviceInterfaceGUIDs，批处理向导与浏览器 WebUSB 均可直接使用。",
             "devices": devs,
             "actions": [],
         }
 
-    services = {d["service"].strip().lower() for d in devs if d["service"]}
-    only_composite = services <= {"usbccgp"} and services
-    uninstalled = any(d["problem"] in (CM_PROB_FAILED_INSTALL, CM_PROB_NOT_CONFIGURED) for d in devs)
+    winusb_no_guid = [d for d in svc_devs if d["winusb_ready"] and not d["webusb_ready"]]
+    if winusb_no_guid:
+        return {
+            "platform": "windows",
+            "applicable": True,
+            "found": True,
+            "winusb_ready": True,
+            "webusb_ready": False,
+            "serial_ready": False,
+            "verdict": "winusb-no-guid",
+            "verdict_text": (
+                "已定位根因：Windows 自带 winusb.inf 已将 04DA:2370 绑定为 WINUSB，"
+                "但注册表 Device Parameters 缺少 DeviceInterfaceGUIDs！"
+                "因此批处理向导可直接读取，而纯浏览器 WebUSB 会显示「无兼容设备」。"
+            ),
+            "devices": devs,
+            "actions": [
+                "【推荐·免装驱动】双击本地「启动网页激活器.bat」或「一键启动_ProRes解锁向导.bat」："
+                "自动通过本机 WinUSB 桥接完成第 1 步（无需 Zadig）！",
+                "【如坚持用纯在线网页 WebUSB】用 Zadig（Options -> List All Devices）选中 04DA:2370 -> "
+                "选择 WinUSB -> Replace Driver（写入 DeviceInterfaceGUIDs）-> 拔插 USB 线重试。",
+            ],
+        }
 
-    if uninstalled:
-        verdict = "uninstalled"
-        text = "设备已被 Windows 枚举，但驱动未安装（设备管理器里应为『其他设备』）。必须手工绑定 WinUSB。"
-    elif only_composite:
-        verdict = "composite"
-        text = ("设备以 USB 复合设备（usbccgp）形式挂载，子接口被存储 / MTP 类驱动占用；"
-                "Chrome 在 Windows 上只能打开绑定 WinUSB 的接口，所以 WebUSB 列表为空。")
-    else:
-        verdict = "class-driver"
-        text = ("设备被 Windows 类驱动占用（%s）。Chrome 在 Windows 上无法打开非 WinUSB 设备，"
-                "所以 WebUSB 申请设备时看不到它。" % "、".join(sorted(services)))
-
+    # Bound to non-WinUSB driver or missing driver
+    svcs = sorted({(d["service"] or "(无驱动)").lower() for d in svc_devs})
+    reasons = [CLASS_DRIVER_SERVICES.get(s, f"服务 {s}") for s in svcs]
     return {
         "platform": "windows",
         "applicable": True,
         "found": True,
         "winusb_ready": False,
-        "verdict": verdict,
-        "verdict_text": text,
+        "webusb_ready": False,
+        "serial_ready": False,
+        "verdict": "wrong-driver",
+        "verdict_text": (
+            f"Windows 已看到 04DA:2370，但当前绑定的是 {', '.join(svcs)}（{'；'.join(reasons)}），"
+            "不是 WinUSB 驱动，因此工具无法打开服务接口。"
+        ),
         "devices": devs,
         "actions": [
-            "下载 Zadig（https://zadig.akeo.ie/ ，单文件免安装），相机保持服务模式并插好。",
-            "Zadig 菜单 Options → 勾选 List All Devices（否则可能看不到它）。",
-            "在下拉列表里选中 04DA:2370（可能显示为『Composite Device』或『Unknown Device』）。",
-            "右侧目标驱动选择 WinUSB，点 Replace Driver / Install Driver，等待完成。",
-            "拔插一次 USB 线让新驱动生效，然后回到浏览器点『连接并只读校验』。",
-            "做完本流程后如需恢复原厂驱动：设备管理器 → 该设备右键 → 卸载设备 → 勾选删除驱动 → 拔插重插。",
+            "下载 Zadig（https://zadig.akeo.ie/），菜单勾选 Options -> List All Devices。",
+            "下拉列表选中 04DA:2370，右侧目标驱动选 WinUSB，点击 Replace Driver / Install Driver。",
+            "完成后务必拔插一次 USB 线，再重试。",
         ],
     }
 
 
-def _print_human(rep):
-    line = "-" * 72
-    print(line)
-    print("LUMIX DC-S9 (04DA:2370) Windows USB 驱动诊断")
-    print(line)
-    if not rep["applicable"]:
-        print("  " + rep["verdict_text"])
-        return
-    if not rep["found"]:
-        print("  [未发现设备] " + rep["verdict_text"])
-    else:
-        print("  [发现 %d 个匹配节点]" % len(rep["devices"]))
-        for d in rep["devices"]:
-            flag = "OK " if d["winusb_ready"] else "!! "
-            print("  %s%s" % (flag, d["instance_id"]))
-            print("      描述 : %s" % (d["description"] or "(无)"))
-            print("      服务 : %s" % (d["service"] or "(未绑定)"))
-            print("      状态 : %s" % d["problem_text"])
-        print()
-        print("  结论 : " + rep["verdict_text"])
-    if rep["actions"]:
-        print()
-        print("  处理步骤：")
-        for i, a in enumerate(rep["actions"], 1):
-            print("    %d. %s" % (i, a))
-    print(line)
+def _print_human(rep: dict):
+    print("-" * 72)
+    print("LUMIX DC-S9 (04DA:2370 / 04DA:FFFE) Windows USB 驱动诊断")
+    print("-" * 72)
+    print(f"  结论 [{rep.get('verdict')}]: {rep.get('verdict_text')}")
+    for d in rep.get("devices", []):
+        guids = ",".join(d.get("interface_guids") or []) or "(无 DeviceInterfaceGUIDs)"
+        port = f" port={d['port_name']}" if d.get("port_name") else ""
+        print(
+            f"  - [{d['role']}] {d['description'] or '(无名)'} | service={d['service'] or '(无)'}"
+            f"{port} | problem={d['problem_text']} | GUID={guids}"
+        )
+        print(f"      ID: {d['instance_id']}")
+    if rep.get("actions"):
+        print("\n  建议操作：")
+        for i, act in enumerate(rep["actions"], 1):
+            print(f"    {i}. {act}")
+    print("-" * 72)
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(
-        description="Diagnose Windows USB driver binding for LUMIX DC-S9 (04DA:2370)."
-    )
-    ap.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
-    ap.add_argument("--quiet", action="store_true",
-                    help="No output; exit 0 only when a WinUSB-compatible binding exists")
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="LUMIX DC-S9 Windows USB driver & GUID diagnostics")
+    ap.add_argument("--json", action="store_true", help="Output JSON report")
+    ap.add_argument("--quiet", action="store_true", help="Suppress stdout; return exit code only")
     args = ap.parse_args(argv)
 
     rep = diagnose()
-    if args.quiet:
-        return 0 if rep.get("winusb_ready") else 1
-    if args.json:
-        print(json.dumps(rep, ensure_ascii=False, indent=2))
+    if not args.quiet:
+        if args.json:
+            print(json.dumps(rep, indent=2, ensure_ascii=False))
+        else:
+            _print_human(rep)
+    if rep.get("serial_ready") or rep.get("webusb_ready"):
         return 0
-    _print_human(rep)
-    return 0 if (not rep["applicable"] or rep["winusb_ready"]) else 3
+    if rep.get("winusb_ready"):
+        return 1
+    if rep.get("found"):
+        return 2
+    return 3
 
 
 if __name__ == "__main__":

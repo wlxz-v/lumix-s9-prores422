@@ -4,12 +4,10 @@
   "model_code": "MC8259",
   "firmware_version": "0210",
   "aes_5round_key": "1d7a4492d9c785ea27a4b1302b86fc12",
-  "source_workspace": "源工作区",
   "originals_L0": [
     {
       "id": "fw_zip",
       "name": "S9___V21.bin.zip",
-      "workspace_path": "20_固件数据_FIRMWARE/固件原始包_原厂V2.10压缩包.zip",
       "size": 152907156,
       "md5": "c590086bd780c7a219ca1949d938d33a",
       "sha256": "6187173be784c32bdb55258b80a01822d61606ad8e64ed12c831dc6275051052",
@@ -18,7 +16,6 @@
     {
       "id": "fw_upd",
       "name": "S9___V21.bin",
-      "workspace_path": "20_固件数据_FIRMWARE/固件原始包_原厂V2.10镜像.bin",
       "size": 172915712,
       "md5": "03c22f3ae61033eed59f5050455294cd",
       "sha256": "598585177df951c760583f05ee36c742a79eb3ace598b6a88a1f2149b2b9f294",
@@ -30,7 +27,6 @@
       "id": "p06_lz4",
       "idx_0based": 6,
       "name": "06_compress_pr.bin",
-      "workspace_path": "20_固件数据_FIRMWARE/分区06_压缩主程序_compress_pr.bin",
       "upd_file_off": 47060992,
       "iv": "da3a498ff1a55de025e0f92563347bd2",
       "size": 16777216,
@@ -42,7 +38,6 @@
       "id": "p06_unpacked",
       "idx_0based": 6,
       "name": "06_compress_pr.unpacked.bin",
-      "workspace_path": "20_固件数据_FIRMWARE/分区06_压缩主程序LZ4解压_compress_pr_unpacked.bin",
       "ram_base_va": "0x11C336000",
       "ram_end_va": "0x11E5AA2D0",
       "size": 36127440,
@@ -54,7 +49,6 @@
       "id": "p09_postboot3",
       "idx_0based": 9,
       "name": "09_postboot3_r.bin",
-      "workspace_path": "20_固件数据_FIRMWARE/分区09_启动后3副本_postboot3_r.bin",
       "upd_file_off": 70653952,
       "iv": "5595b7ebcf8fb3c942c20ed17a46633a",
       "ram_base_va": "0x11ECF6000",
@@ -68,7 +62,6 @@
       "id": "p11_postboot5",
       "idx_0based": 11,
       "name": "11_postboot5_r.bin",
-      "workspace_path": "20_固件数据_FIRMWARE/分区11_启动后5副本_postboot5_r.bin",
       "upd_file_off": 79042560,
       "iv": "1755f83d9be8b691580550e943a46620",
       "ram_base_va": "0x11F4F6000",
@@ -138,7 +131,6 @@
     {
       "id": "card_prores_4k",
       "path": "payloads/card-S9PRORES-4K.BIN",
-      "workspace_path": "11_载荷_PAYLOADS/card-S9PRORES-4K.BIN",
       "container": "S9C1",
       "size": 908,
       "payload_len": 892,
@@ -154,7 +146,6 @@
     {
       "id": "card_prores_fhd",
       "path": "payloads/card-S9PRORES-FHD.BIN",
-      "workspace_path": "11_载荷_PAYLOADS/card-S9PRORES.BIN",
       "container": "S9C1",
       "size": 868,
       "payload_len": 852,

@@ -16,19 +16,19 @@ if "%PY_CMD%"=="" goto :no_python
 
 echo ========================================================================
 echo   LUMIX DC-S9 (FW 0210) ProRes 422 / 422 HQ Offline Web Activator
-echo   Local Secure Context: http://127.0.0.1:8765/
-echo   (Chrome / Edge WebUSB + WebSerial require localhost or HTTPS)
+echo   Local Secure Context + WinUSB Bridge: http://localhost:8765/
+echo   (Zero-Zadig local WinUSB bridge for Step 1 + WebSerial for Step 2)
 echo   Close this window when finished.
 echo ========================================================================
 echo.
 
 if "%~1"=="--dry-run" (
-    echo DRY-RUN OK: PY_CMD=%PY_CMD%
-    exit /b 0
+    %PY_CMD% tools\web_server.py --self-check
+    exit /b %errorlevel%
 )
 
 start "" http://localhost:8765/
-%PY_CMD% -m http.server 8765 --bind 127.0.0.1 --directory web
+%PY_CMD% tools\web_server.py --port 8765
 pause
 exit /b %errorlevel%
 

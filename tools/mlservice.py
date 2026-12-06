@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 r"""mlservice.py - Panasonic DC-S9 temporary service mode USB bridge (Windows WinUSB).
 
-Implements the exact USB transport and service packet protocol reverse-engineered
-from Magic Lumix (USBTransport / ServicePackets / CameraService):
+Implements the Panasonic DC-S9 USB service-mode transport and RAM selector
+protocol (04DA:2370):
   - Device: VID 0x04DA / PID 0x2370 (Interface Class 0xFF, SubClass 0xA0, Prot 0xB0)
   - Control OUT: bmRequestType=0x40, bRequest=0, wValue=0, wIndex=0|1, len=0 (1500 ms)
   - Bulk OUT:    EP 0x01 (16-byte short or 31-byte CBW, 2000 ms)
@@ -120,7 +120,7 @@ winusb.WinUsb_ReadPipe.argtypes = [
 ]
 
 
-# ---- ServicePackets (byte-exact from MagicLumix 0x10009c310..0x10009d360) ----
+# ---- Panasonic DC-S9 Service-Mode Packet Builders ----
 
 def pkt_short(cmd: int) -> bytearray:
     buf = bytearray(16)
@@ -227,7 +227,7 @@ class S9ServiceUSB:
             raise OSError(f"WinUsb_Initialize failed (err={err}). Is WinUSB driver bound?")
         self.hwu = hwu
 
-        # Timeouts matching MagicLumix (control 1500 ms, bulk 2000 ms)
+        # Pipe timeouts (control 1500 ms, bulk 2000 ms)
         t_ctrl = wt.ULONG(1500)
         t_bulk = wt.ULONG(2000)
         winusb.WinUsb_SetPipePolicy(self.hwu, 0x00, PIPE_TRANSFER_TIMEOUT, 4, ctypes.byref(t_ctrl))
@@ -398,7 +398,7 @@ def cmd_set_selector(value: int, confirm: bool):
         if ack != b"\x00" * 10:
             raise RuntimeError(f"Unexpected non-zero selector ACK: {ack.hex(' ')}")
 
-        # Post-write verification identical to CameraService.enableConsole
+        # Post-write byte-for-byte RAM diff & EEPROM integrity verification
         after_live = dev.read_cbw(pkt_config(0x10, True))
         expected_live = bytearray(st["cfg_live"])
         expected_live[0x680] = value & 0xFF

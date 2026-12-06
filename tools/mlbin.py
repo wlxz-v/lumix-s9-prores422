@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-mlbin.py -- Magic Lumix / DC-S9 "S9C1" 载荷容器工具（自研载荷用）
+mlbin.py -- LUMIX DC-S9 "S9C1" 载荷容器工具
 
 容器布局（全部小端）::
 
@@ -216,7 +216,7 @@ def cmd_demo(a):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Magic Lumix S9C1 载荷容器工具")
+    ap = argparse.ArgumentParser(description="LUMIX DC-S9 S9C1 载荷容器工具")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("info", help="解析单个容器")

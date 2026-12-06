@@ -514,21 +514,46 @@ const PLATFORM = (() => {
 const NEEDS_WINUSB = PLATFORM.isWindows;
 const SERIAL_CAPABLE = !PLATFORM.isAndroid && !PLATFORM.isIOS;
 
+let localBridgeAvailable = false;
+
 function driverHelpHtml() {
   return `
-    <strong>Windows 上「设备管理器能看到、网页却列不出设备」的唯一原因：驱动不是 WinUSB。</strong><br />
-    Chrome/Edge 在 Windows 只允许打开绑定 <code>winusb.sys / libusbK / libusb0</code> 的设备；
-    DC-S9 出厂的复合设备（<code>usbccgp</code> + 存储 / MTP 类驱动）会被浏览器直接忽略，
-    所以申请设备时列表是空的。macOS 没有这条限制（IOKit 可直接打开厂商自定义接口），
-    这就是同一台相机 mac 能用、Windows 不能用的根因。<br /><br />
-    <strong>修复步骤（5 分钟，一次性）：</strong><br />
-    1. 下载 <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a>（单文件，免安装）。<br />
-    2. 相机保持<strong>服务模式</strong>并插好 USB 线；Zadig 菜单 <code>Options → List All Devices</code> 打勾。<br />
-    3. 下拉列表选中 <code>04DA:2370</code>（可能显示为 Composite Device / Unknown Device）。<br />
-    4. 右侧驱动选 <code>WinUSB</code> → 点 <code>Replace Driver</code>，等待完成。<br />
-    5. <strong>拔插一次 USB 线</strong>（必须），再回到这里点「连接并只读校验」。<br /><br />
-    恢复原厂驱动：设备管理器 → 该设备右键 → 卸载设备 → 勾选「删除驱动程序」→ 拔插重插。
+    <strong>为什么 Windows 上「批处理能读，但网页端第 1 步显示无兼容设备」？常见有两个原因：</strong><br /><br />
+    <strong>原因 A（最常见）：Windows 自带 <code>winusb.inf</code> 缺少 <code>DeviceInterfaceGUIDs</code></strong><br />
+    Windows 10/11 会自动用内置 <code>winusb.inf</code> 驱动 <code>04DA:2370</code>，因此 Python 批处理可直接读取；
+    但 Chrome/Edge WebUSB 额外要求注册表存在 <code>DeviceInterfaceGUIDs</code>，缺它就会显示「无兼容设备」。<br />
+    • <strong>免装驱动解法（推荐）：</strong>直接双击项目根目录的 <code>启动网页激活器.bat</code>，本页面会自动启用<strong>本机 WinUSB 桥接</strong>（与批处理 100% 同通道，无需 Zadig），或直接使用 <code>一键启动_ProRes解锁向导.bat</code>。<br />
+    • <strong>若坚持用在线网页第 1 步：</strong>下载 <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a> → <code>Options → List All Devices</code> → 选中 <code>04DA:2370</code> → 右侧选 <code>WinUSB</code> → 点 <code>Replace Driver</code>（写入接口 GUID）→ <strong>拔插一次 USB 线</strong>再重试。<br /><br />
+    <strong>原因 B：相机已经处于串口模式（<code>04DA:FFFE</code> / <code>USB 串行设备 COMx</code>）</strong><br />
+    如果你刚用批处理或工具开启过 RAM <code>9340=1</code>，相机此时已变成虚拟串口（不再是 <code>04DA:2370</code>），第 1 步 WebUSB 自然为空——请直接跳过第 1 步，点击下方<strong>第 2 步「连接相机串口」</strong>即可！
   `;
+}
+
+async function detectLocalBridge() {
+  if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1") return false;
+  try {
+    const r = await fetch("/api/diag", { cache: "no-store" });
+    if (!r.ok) return false;
+    const j = await r.json();
+    if (!j || !j.bridge) return false;
+    localBridgeAvailable = true;
+    $("btnUsbProbe").disabled = false;
+    $("btnUsbDiag").disabled = false;
+    $("btnUsbProbe").textContent = "连接并只读校验 (本机 WinUSB 桥接 · 免 Zadig)";
+    $("btnUsbDiag").textContent = "诊断本机 USB 驱动与 COM 端口";
+    const banner = $("envBanner");
+    const ports = (j.comPorts || []).map(p => p.port).join(", ");
+    const extra = j.diag && j.diag.serial_ready
+      ? `<br /><br /><strong>检测到相机已在串口模式（${ports || "COMx"}）：</strong>请直接跳过第 1 步，点击下方<strong>第 2 步「连接相机串口」</strong>！`
+      : "";
+    banner.innerHTML = `<div class="alert ok">
+      <strong>本机 WinUSB 桥接已就绪（localhost）</strong>：第 1 步直接调用本机 WinUSB（与批处理同通道，<strong>无需 Zadig、不会出现「无兼容设备」</strong>）；第 2 步走浏览器 WebSerial。全部操作 100% 本地离线。${extra}
+    </div>`;
+    log(`[本地桥接] 已连接 localhost WinUSB 桥接服务 (diag=${j.diag ? j.diag.verdict : "?"}, COM=${ports || "无"})`, "log-ok");
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 function checkEnvironment() {
@@ -539,7 +564,7 @@ function checkEnvironment() {
   if (!secure) {
     banner.innerHTML = `<div class="alert warn">
       <strong>当前页面处于非安全上下文（例如直接双击 file:// 打开）</strong>：Chrome/Edge 会禁用 WebUSB 与 WebSerial。<br />
-      请直接运行项目根目录的 <code>启动网页激活器.bat</code>（自动通过 <code>http://localhost:8765</code> 打开），或访问在线版 <a href="https://wlxz-v.github.io/lumix-s9-prores422/" target="_blank" rel="noopener">GitHub Pages</a>。
+      请直接运行项目根目录的 <code>启动网页激活器.bat</code>（自动通过 <code>http://localhost:8765</code> 打开并启用免 Zadig 本机桥接），或访问在线版 <a href="https://wlxz-v.github.io/lumix-s9-prores422/" target="_blank" rel="noopener">GitHub Pages</a>。
     </div>`;
   } else if (!hasUsb && !hasSerial) {
     banner.innerHTML = `<div class="alert warn">
@@ -549,9 +574,7 @@ function checkEnvironment() {
     banner.innerHTML = `<div class="alert warn">
       <strong>手机 / 平板无法完成全部流程。</strong><br />
       安卓 Chrome <strong>没有 WebSerial</strong>（<code>navigator.serial</code> 不存在），iOS 两个 API 都没有。<br />
-      就算第 1 步的 WebUSB 能连上（安卓多数情况下会被系统 USB 驱动占用而列不出设备），
-      <strong>第 2 步注入 ProRes 必须走串口</strong>，手机上无解。<br /><br />
-      <strong>请改用桌面电脑：</strong>Windows 双击 <code>启动网页激活器.bat</code> 或 <code>一键启动_ProRes解锁向导.bat</code>；macOS 直接开本页即可。
+      <strong>第 2 步注入 ProRes 必须走串口</strong>，请改用桌面电脑：Windows 双击 <code>启动网页激活器.bat</code> 或 <code>一键启动_ProRes解锁向导.bat</code>；macOS 直接开本页即可。
     </div>`;
     $("btnUsbProbe").disabled = true;
     $("btnSerialConnect").disabled = true;
@@ -566,10 +589,9 @@ function checkEnvironment() {
       浏览器环境就绪：<strong>WebUSB + WebSerial</strong> 均可用（安全上下文）。全部操作 100% 本地离线执行，不上传任何数据。`;
     if (NEEDS_WINUSB) {
       banner.innerHTML += `<br /><br />
-        <strong>Windows 平台提示：</strong>若点「连接并只读校验」后设备列表为空，说明
-        <code>04DA:2370</code> 还没绑定 WinUSB —— 点旁边的
-        <button id="btnShowDrvHelp" style="padding:2px 8px;font-size:12px;">查看驱动修复步骤</button>
-        或改用 <code>一键启动_ProRes解锁向导.bat</code>（自带驱动诊断）。`;
+        <strong>Windows 提示：</strong>若在线版第 1 步提示「无兼容设备」，通常是 Windows 自带 <code>winusb.inf</code> 缺少接口 GUID（或相机已处于 COM 串口模式）——
+        <button id="btnShowDrvHelp" style="padding:2px 8px;font-size:12px;">查看原因与免 Zadig 方案</button>
+        ，或直接运行本地 <code>启动网页激活器.bat</code>。`;
     }
     banner.innerHTML += "</div>";
   }
@@ -710,6 +732,29 @@ async function usbReadCbw(dev, cbw) {
 }
 
 async function usbProbeFlow() {
+  if (localBridgeAvailable) {
+    try {
+      log("[本机 WinUSB 桥接] 正在只读校验 04DA:2370...");
+      const r = await fetch("/api/usb/probe", { method: "POST" });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+      log(`[本机 WinUSB] 识别成功：model_id=${j.modelId}, speed=${j.speed}, live_RAM 9340=0x${j.wLive.toString(16).padStart(4,"0")}, EEPROM=0x${j.w10.toString(16).padStart(4,"0")}/0x${j.w11.toString(16).padStart(4,"0")}`, "log-ok");
+      usbProbeState = { bridge: true, modelId: j.modelId, wLive: j.wLive, w10: j.w10, w11: j.w11 };
+      $("drvHelp").style.display = "none";
+      $("usbStatusGrid").style.display = "grid";
+      $("kvModel").textContent = j.modelId;
+      $("kvLive9340").textContent = `0x${j.wLive.toString(16).padStart(4, "0")}`;
+      $("kvEeprom9340").textContent = `0x${j.w10.toString(16).padStart(4, "0")} / 0x${j.w11.toString(16).padStart(4, "0")}`;
+      $("kvFwA3").textContent = j.a3Ascii;
+      $("btnUsbEnable").disabled = false;
+      $("btnUsbDisable").disabled = false;
+      if (j.wLive === 1) $("replugTip").style.display = "block";
+    } catch (e) {
+      log(`[本机 WinUSB 错误] ${e.message || e}`, "log-err");
+      await usbDiagFlow();
+    }
+    return;
+  }
   try {
     if (!usbDev || !usbDev.opened) {
       usbDev = await navigator.usb.requestDevice({
@@ -772,58 +817,65 @@ function reportUsbFailure(e) {
   let html = "";
   if (name === "NotFoundError") {
     if (PLATFORM.isWindows) {
-      html = `<strong>设备列表为空 = Windows 没把它交给 WinUSB。</strong><br />
-        这不是相机的问题：<code>04DA:2370</code> 被 <code>usbccgp</code> /
-        存储 / MTP 类驱动占着，Chrome 在 Windows 上打不开非 WinUSB 设备。<br /><br />` + driverHelpHtml();
+      html = driverHelpHtml();
     } else if (PLATFORM.isAndroid || PLATFORM.isIOS) {
-      html = `<strong>手机上无法完成此步。</strong>安卓 Chrome 的设备访问受系统 USB 驱动限制，
-        iOS 完全不支持 WebUSB。请改用桌面电脑。`;
+      html = `<strong>手机上无法完成此步。</strong>请改用桌面电脑（Windows 双击 <code>启动网页激活器.bat</code> 或 macOS Chrome）。`;
     } else {
       html = `<strong>未选择设备或设备未出现。</strong>请确认相机已进入服务模式（关机 → 按住
-        <code>回放 + AF-ON + 方向下</code> → 拨电源开机 → 松手），并换一根<strong>支持数据</strong>的 USB-C 线。`;
+        <code>回放 + AF-ON + 方向下</code> → 拨电源开机 → 松手），或若已开启串口请直接跳到第 2 步。`;
     }
   } else if (name === "SecurityError" || /Access denied|Unable to claim/i.test(msg)) {
     html = `<strong>设备被别的驱动 / 程序占用了。</strong><br />
-      Windows 上说明它不是 WinUSB 驱动；关掉 LUMIX Tether、相机助手、OBS 之类可能抢占它的程序，然后：` + driverHelpHtml();
+      请先关闭 LUMIX Tether、相机助手、OBS 等程序；如仍在 Windows 浏览器报此错：<br /><br />` + driverHelpHtml();
   } else if (name === "NetworkError" || /disconnected|transfer/i.test(msg)) {
-    html = `<strong>USB 传输中断。</strong>多半是线材 / 接触问题：换线、换主板后置 USB 口，
-      并确认相机没有在传输中关机或拔线。`;
+    html = `<strong>USB 传输中断。</strong>多半是线材 / 接触问题：换 USB 3 数据线、换主板后置 USB 口，并确认相机未断电。`;
   } else {
     html = `<strong>未预期的错误：</strong><code>${msg}</code><br />
-      可先点「诊断：列出全部 USB 设备」看看浏览器到底能不能看到这台相机。`;
+      可点击「诊断」查看本机设备与驱动状态。`;
   }
   const box = $("drvHelp");
   box.innerHTML = html;
   box.style.display = "block";
 }
 
-// Diagnostic: open the chooser with NO filter so the operator can see whether the
-// browser can enumerate the camera at all (and under which interface/name).
+// Diagnostic: use local mlwindrv bridge when available, else open unfiltered WebUSB chooser.
 async function usbDiagFlow() {
+  if (localBridgeAvailable) {
+    try {
+      const r = await fetch("/api/diag", { cache: "no-store" });
+      const j = await r.json();
+      const d = j.diag || {};
+      const ports = (j.comPorts || []).map(p => `${p.port} (${p.desc})`).join(" / ") || "无";
+      const box = $("drvHelp");
+      const actions = (d.actions || []).map((a, i) => `${i + 1}. ${a}`).join("<br />");
+      box.innerHTML = `<strong>本机诊断结论 [${d.verdict || "?"}]：</strong>${d.verdict_text || ""}<br />
+        <strong>当前系统 COM 串口：</strong><code>${ports}</code>` + (actions ? `<br /><br />${actions}` : "");
+      box.style.display = "block";
+      log(`[本机诊断] verdict=${d.verdict} | COM=${ports}`, d.serial_ready || d.winusb_ready ? "log-ok" : "log-warn");
+    } catch (e) {
+      log(`[本机诊断错误] ${e.message || e}`, "log-err");
+    }
+    return;
+  }
   try {
     const dev = await navigator.usb.requestDevice({ filters: [] });
     log(`[诊断] 浏览器可见设备：VID=0x${dev.vendorId.toString(16).padStart(4, "0")} PID=0x${dev.productId.toString(16).padStart(4, "0")} "${dev.productName || "(无名称)"}"`, "log-ok");
     const isS9 = dev.vendorId === S9_CFG.usbVid && dev.productId === S9_CFG.usbPid;
     const box = $("drvHelp");
     if (isS9) {
-      box.innerHTML = `<strong>浏览器能看到 DC-S9（04DA:2370），驱动没问题。</strong>
-        请回到第 1 步点「连接并只读校验」，在弹窗里选中它即可。<br />
-        若第 1 步仍失败，检查是否有 LUMIX Tether / 相机助手 / 虚拟机在占用该设备。`;
+      box.innerHTML = `<strong>浏览器能看到 DC-S9（04DA:2370），驱动与 GUID 均正常。</strong>
+        请回到第 1 步点「连接并只读校验」，在弹窗里选中它即可。`;
     } else {
-      box.innerHTML = `<strong>浏览器能看到 USB 设备，但列表里没有 <code>04DA:2370</code>。</strong><br />
-        说明这台相机没有被 Chrome 暴露出来 —— Windows 上几乎总是 WinUSB 未绑定。
-        ` + (NEEDS_WINUSB ? driverHelpHtml() : "") + `
-        <br />若你在列表里看到了 <code>04DA:2370</code> 却选不中，请关掉可能抢占它的程序后重试。`;
+      box.innerHTML = `<strong>浏览器能看到其他 USB 设备，但列表里没有 <code>04DA:2370</code>。</strong><br /><br />`
+        + (NEEDS_WINUSB ? driverHelpHtml() : "请确认相机已进入服务模式，或若已进入串口模式请直接跳到第 2 步。");
     }
     box.style.display = "block";
   } catch (e) {
     const name = (e && e.name) || "";
     if (name === "NotFoundError") {
       const box = $("drvHelp");
-      box.innerHTML = `<strong>诊断结果：浏览器连一台 USB 设备都枚举不到（选择框是空的）。</strong><br />
-        这通常意味着相机没进服务模式、线是纯充电线、或端口不通。<br />
-        请确认：关机状态 → 按住 <code>回放 + AF-ON + 方向下</code> → 拨电源开机 → 松手 → 插数据线。
-        ` + (NEEDS_WINUSB ? "<br />若设备管理器里能看到它，那就只差 WinUSB 驱动：" + driverHelpHtml() : "");
+      box.innerHTML = `<strong>诊断结果：浏览器 WebUSB 选择框为空。</strong><br /><br />`
+        + (NEEDS_WINUSB ? driverHelpHtml() : "请确认相机已进入服务模式并使用支持数据的 USB-C 线。");
       box.style.display = "block";
     } else {
       log(`[诊断 错误] ${name ? name + ": " : ""}${(e && e.message) || e}`, "log-err");
@@ -832,6 +884,24 @@ async function usbDiagFlow() {
 }
 
 async function usbSetSelector(val) {
+  if (localBridgeAvailable) {
+    try {
+      log(`[本机 WinUSB 桥接] 正在发送纯 RAM 指令 selector(9340 <- ${val})...`);
+      const r = await fetch("/api/usb/selector", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value: val }),
+      });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+      $("kvLive9340").textContent = `0x${val.toString(16).padStart(4, "0")}`;
+      log(`[本机 WinUSB] ${j.message}`, "log-ok");
+      if (val === 1) $("replugTip").style.display = "block";
+    } catch (e) {
+      log(`[本机 WinUSB 错误] ${e.message || e}`, "log-err");
+    }
+    return;
+  }
   if (!usbDev || !usbProbeState) return;
   try {
     const st = usbProbeState;
@@ -1204,6 +1274,7 @@ $("btnClearLog").addEventListener("click", () => { logBox.textContent = ""; });
 renderPolicies();
 renderMenuPreview();
 checkEnvironment();
+detectLocalBridge();
 log(`离线激活器已加载：派发器 ${S9_CFG.dispatcherBytes}B (${S9_CFG.dispatcherQwords.length} qwords), sha256=${S9_CFG.dispatcherSha256.slice(0, 16)}...`);
 </script>
 </body>

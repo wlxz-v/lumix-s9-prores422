@@ -5,7 +5,8 @@
 > 真机实测成果：已稳定内录 **FHD 24p/25p 422 (121–126M)**、**FHD 50p HQ (378M)**、**UHD 4K 25p 422 (553M)**、**C4K 25p 422 (541M)** 与 **C4K 25p HQ (811M, 15s 优雅成片)**。
 
 
-> **公测版本 `v0.9.0-beta.1`** — 首个公开测试版，见 [CHANGELOG.md](CHANGELOG.md)。
+> **公测版本 `v0.9.0-beta.3`** — 独立纯 RAM 开源实现，见 [CHANGELOG.md](CHANGELOG.md)。
+> **路线声明**：本项目采用**完全独立的纯 RAM ARM64 分流派发器 + Bank-7 补丁技术路线**，**不依赖任何第三方激活器、不刷机、不写 eMMC**；纯原厂未激活的 DC-S9（FW 0210）直接按下方「路径 A」或「路径 B」即可使用。
 > 许可：[MIT](LICENSE)（第三方组件见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。
 > 遇到问题请按 [BUG 反馈模板](.github/ISSUE_TEMPLATE/bug_report.yml) 提交，并附上 `python tools/verify_project.py` 的完整输出。
 
@@ -40,16 +41,15 @@ DC-S9 搭载的 Socionext SC2006B 片内 **ProRes 硬件 ASIC、完整驱动与 
 3. 交互选择模式策略（推荐 **`[1] 菜单分流 ProRes 422`** 或 **`[2] 菜单分流 ProRes 422 HQ`**），自动写入派发器 + 4K Bank-7 补丁并逐字节回读校验。
 4. 拔掉 USB 线即可使用相机原生菜单自由选择录制原厂 MOV 或 ProRes；保持开机即可持续生效，关机自动 100% 恢复原厂。
 
-### 路径 B（最推荐 · 跨平台免配置）：单文件离线 WebUSB + WebSerial 网页激活器
+### 路径 B（最推荐 · 图形界面）：离线网页激活器（Windows 免 Zadig 本机 WinUSB 桥接 + WebSerial）
 
-> 单个自包含 HTML 文件 [`web/index.html`](web/index.html)，零外部 CDN、100% 离线，内置与 `mlprores.py` 逐字节一致的派发器与 `mlservice.py` 协议包（由 `tools/build_web.py` 自动生成并校验）。
+> 单个自包含 HTML 文件 [`web/index.html`](web/index.html)，零外部 CDN、100% 离线，内置与 `mlprores.py` 逐字节一致的派发器（由 `tools/build_web.py` 自动生成并校验）。
 
-0. **最快方式（零安装）**：直接用桌面版 Chrome / Edge 打开在线版 **<https://wlxz-v.github.io/lumix-s9-prores422/>**（HTTPS 安全上下文，WebUSB / WebSerial 直接可用，手机也可打开）。
-1. 或者 Windows 双击 [`启动网页激活器.bat`](启动网页激活器.bat)（启动本地 `http://localhost:8765/` 安全上下文并自动用 Chrome/Edge 打开）；macOS / Linux 可运行 `python3 -m http.server 8765 --bind 127.0.0.1 -d web` 后访问 `http://localhost:8765/`（或将 `web/index.html` 放到任意 HTTPS 站点）。
-2. **第 1 步（WebUSB）**：连接服务模式 `04DA:2370` → 点击「连接并只读校验」→ 点击「写入 RAM 9340=1 开启串口」→ 保持相机开机拔插 USB 线。
-3. **第 2 步（WebSerial）**：点击「连接相机串口」→ 勾选「菜单分流 · ProRes 422 / HQ」（下方实时预览相机菜单对照表）→ 点击「一键安装并校验 ProRes」。
-4. 随时支持页面内热切换策略、读取实时遥测与一键双向无损卸载。
-   *(注：Chrome/Edge 的 WebUSB/WebSerial 要求 `localhost` 或 `https://`，不可直接双击 `file://`；安卓手机 Chrome 仅支持第 1 步 WebUSB。)*
+1. **Windows 推荐（免 Zadig 驱动替换）**：直接双击根目录 [`启动网页激活器.bat`](启动网页激活器.bat)（通过 [`tools/web_server.py`](tools/web_server.py) 启动 `http://localhost:8765/` 本机 WinUSB 桥接服务并自动打开 Chrome/Edge）。
+   - *为什么推荐本地启动？* Windows 10/11 自带 `winusb.inf` 会自动驱动 `04DA:2370` 但不写 `DeviceInterfaceGUIDs`，因此纯浏览器 WebUSB 会显示「无兼容设备」，而本地桥接直接复用本机 WinUSB 通道，**免装 Zadig 即可一键完成第 1 步**，随后第 2 步直连 WebSerial（`COMx`）！
+2. **macOS / Linux / 在线版**：桌面端 Chrome / Edge 直接访问 **<https://wlxz-v.github.io/lumix-s9-prores422/>**（macOS 无需驱动直接可用；Windows 用在线版第 1 步需先用 Zadig 为 `04DA:2370` 写入 WinUSB 接口 GUID，或先通过路径 A/本地桥接开启串口后直接进第 2 步）。
+3. **操作流程**：第 1 步「只读校验 → 写入 RAM `9340=1`」→ 保持相机开机拔插 USB 线 → 第 2 步「连接相机串口」→ 勾选「菜单分流 · ProRes 422 / HQ」→「一键安装并校验 ProRes」。
+   *(注：手机/平板无 WebSerial，无法完成第 2 步注入，请使用桌面端 Chrome / Edge。)*
 
 ### 路径 C（SD 卡 Q 键菜单分发）：拷入 SD 卡，Q 键菜单增加 `PRORES 422 HQ` 模块
 
@@ -94,7 +94,7 @@ python tools/mlprores.py uninstall --port COM3                 # 恢复原厂指
 | [docs/01_技术原理与实现架构.md](docs/01_技术原理与实现架构.md) | 硬件 ASIC/驱动证据链、挂钩点 `0x11C774A24`、661×60 B 模式表解码、ARM64 派发器、`Preset4` `0x11F0ED7FC` Bank-7 单指令补丁、S9C1 容器与安全模型 |
 | [docs/02_完整操作指南.md](docs/02_完整操作指南.md) | USB 联机热注入 + SD 卡 S9C1 载荷双路径、相机菜单↔ProRes 对照表、热切换/遥测/卸载、SD 卡速与时长估算、`ffprobe` 验片、应急恢复 |
 | [docs/03_前期测试全过程与问题解决方案.md](docs/03_前期测试全过程与问题解决方案.md) | 从固件解包、菜单否证、偏移 `0x1CD4CA0` 勘误、FHD 首录、P2 2×2 实验（含 `0x407` 跨制式黑屏事故与 `mlbootprobe` 定位 `0x11C87EF50` 空桩）、P3 4K/C4K 三连解锁全记录与 10 大避坑解法 |
-| [docs/04_原始文件对照与校验台账.md](docs/04_原始文件对照与校验台账.md) | L0 官方固件 `S9___V21.bin`、5 轮 AES 解包与 LZ4 解压、L1 分区与 6 处关键原厂机器码锚点、L2 载荷哈希与源工作区文件映射 |
+| [docs/04_原始文件对照与校验台账.md](docs/04_原始文件对照与校验台账.md) | L0 官方固件 `S9___V21.bin`、5 轮 AES 解包与 LZ4 解压、L1 分区与 6 处关键原厂机器码锚点、L2 载荷哈希与独立模块总览 |
 
 ---
 
@@ -104,14 +104,16 @@ python tools/mlprores.py uninstall --port COM3                 # 恢复原厂指
 lumix-s9-prores422/
 ├── README.md                              # 本说明
 ├── 一键启动_ProRes解锁向导.bat              # 【推荐·裸机】Windows 双击一键交互式解锁向导
-├── 启动网页激活器.bat                       # 【推荐·跨平台】本地启动 http://localhost:8765/ 离线网页激活器
+├── 启动网页激活器.bat                       # 【推荐·图形界面】本地启动 http://localhost:8765/（本机 WinUSB 桥接免 Zadig）
 ├── requirements.txt                       # 依赖说明（运行期零外部依赖；离线反汇编需 capstone）
 ├── .gitignore
 ├── web/
-│   └── index.html                         # 单文件离线 WebUSB + WebSerial 激活器（与 mlprores.py 字节码 100% 同步）
+│   └── index.html                         # 单文件离线网页激活器（支持本机 WinUSB 桥接 / WebUSB + WebSerial）
 ├── docs/                                  # 4 份完整技术文档（原理 / 操作 / 测试与排障 / 原始件对照）
-├── tools/                                 # 独立 Python 工具链（已解耦路径）
+├── tools/                                 # 独立 Python 工具链
 │   ├── quick_unlock.py                    # 【核心】纯原厂裸机交互式一键向导（服务模式 -> 串口 -> 菜单分流安装）
+│   ├── web_server.py                      # 【核心】本机 127.0.0.1 网页激活器静态服务 + WinUSB 桥接（免 Zadig）
+│   ├── mlwindrv.py                        # Windows USB 驱动与 DeviceInterfaceGUIDs 诊断器
 │   ├── build_web.py                       # 网页激活器自动同步生成器与字节码校验器
 │   ├── mlusb.py                           # USB 3 枚举检查（VID 0x04DA / PID 0x2370）
 │   ├── mlservice.py                       # 纯 WinUSB 临时置位 RAM 9340=1（零 EEPROM 写入）
@@ -151,7 +153,7 @@ lumix-s9-prores422/
 
 ## 六、版本、许可与公测反馈
 
-**当前版本**：`v0.9.0-beta.1`（Public Beta）
+**当前版本**：`v0.9.0-beta.3`（Public Beta）
 
 本仓库以 [MIT License](LICENSE) 发布。随附的第三方组件（官方固件解包工具 `open-camera-firmware` by **iampaulc**，MIT）保留其原始版权声明，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。本项目与 Panasonic Corporation 无任何隶属关系，不包含、不再分发任何厂商固件镜像。
 

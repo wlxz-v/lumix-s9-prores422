@@ -36,7 +36,7 @@ import struct
 import sys
 import time
 
-# ---- Locate unpacked firmware partitions (standalone + sibling magiclumix fallback) ----
+# ---- Locate unpacked firmware partitions (firmware/ or LUMIX_FW_DIR) ----
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _FW_DIR = os.path.join(_REPO_ROOT, "firmware")
 _P06_NAMES = (
@@ -62,7 +62,6 @@ def _candidate_fw_dirs():
         _FW_DIR,
         os.path.join(_REPO_ROOT, "20_固件数据_FIRMWARE"),
         os.path.join(_REPO_ROOT, "fw", "dec"),
-        os.path.join(os.path.dirname(_REPO_ROOT), "magiclumix", "20_固件数据_FIRMWARE"),
     ])
     return [d for d in dirs if d and os.path.isdir(d)]
 

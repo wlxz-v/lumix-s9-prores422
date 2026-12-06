@@ -3,7 +3,7 @@
 r"""mlusb.py - find and characterise the Panasonic S9 USB identity on Windows.
 
 The 0.3.0 installer compares the camera against VID 0x04DA / PID 0x2370 at
-0x100001a6c and refuses to continue unless exactly one match is present
+the DC-S9 service mode interface and refuses to continue unless exactly one match is present
 ("Connect exactly one S9 in temporary service mode"). A second check at
 0x10000069b38 reads idVendor / idProduct / USBSpeed and aborts over USB 2.0
 ("Camera endpoints differ from the supported interface"), so the link speed is

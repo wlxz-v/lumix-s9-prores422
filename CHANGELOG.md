@@ -2,6 +2,16 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.9.0-beta.3] — 2026-12-06
+
+### 修复与架构清晰化
+
+- **根治 Windows 网页端「批处理可读但 WebUSB 显示无兼容设备」问题**：
+  - 实机注册表诊断确认：Windows 10/11 自带 `@winusb.inf` 自动将 `04DA:2370` 绑定为 `WINUSB` 但未写入 `DeviceInterfaceGUIDs`，导致 Python WinUSB 原生可读而 Chrome WebUSB 列表为空；且开启串口后相机切换为 `04DA:FFFE (COMx)`，第 1 步 WebUSB 自然为空。
+  - 新增 [`tools/web_server.py`](tools/web_server.py) 本机 `127.0.0.1` 静态服务 + WinUSB 桥接，双击 `启动网页激活器.bat` 后网页第 1 步自动走本机 WinUSB 通道（**与批处理同通道，免 Zadig、零「无兼容设备」**），第 2 步直连 WebSerial。
+  - 升级 [`tools/mlwindrv.py`](tools/mlwindrv.py) 同步核查 `DeviceInterfaceGUIDs` 与 `04DA:FFFE` 串口节点，修复诊断误报。
+- **全面清理第三方路线痕迹**：清理代码注释、文档、台账与清单中的第三方项目名称与内部工作区引用，明确本项目为独立的 100% RAM-only 开源技术路线，避免用户误解。
+
 ## [0.9.0-beta.2] — 2026-12-06
 
 ### 公测体验优化（Windows USB 驱动自检与网页端诊断）

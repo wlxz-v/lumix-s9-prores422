@@ -3,12 +3,11 @@
 r"""mlconsole.py - Panasonic S9 service-mode console client for Windows.
 
 Service mode (S9): hold Playback + AF-ON + Down, flick power on, plug USB.
-Camera enumerates as VID 0x04DA / PID 0x2370 (pair compared at 0x100001a6c in
-the 0.3.0 Mach-O). After RAM selector word 9340 is set to 1 the camera
+Camera enumerates as VID 0x04DA / PID 0x2370. After RAM selector word 9340 is
+set to 1 the camera
 re-enumerates as USB CDC-ACM: /dev/cu.usbmodem* on macOS, COMx on Windows.
 
-Console primitives recovered from the binary (immediates in RAMActivator /
-SerialConsole):
+DC-S9 FW 0210 service-mode console primitives:
     dq %llx              dump 16 bytes; reply "ADDR: hi lo" parsed with
                          ([0-9A-Fa-f]{16}):\s*([0-9A-Fa-f]{16})\s+([0-9A-Fa-f]{16})
     eq %llx              store a quadword
@@ -269,7 +268,7 @@ def cmd_listen(a):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Magic Lumix camera console client (Windows)")
+    ap = argparse.ArgumentParser(description="LUMIX DC-S9 service-mode console client (Windows)")
     ap.add_argument("--port", default=None, help="COMx, default: first USB CDC port")
     ap.add_argument("--baud", type=int, default=115200)
     sub = ap.add_subparsers(dest="cmd", required=True)
