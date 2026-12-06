@@ -44,7 +44,8 @@ DC-S9 搭载的 Socionext SC2006B 片内 **ProRes 硬件 ASIC、完整驱动与 
 
 > 单个自包含 HTML 文件 [`web/index.html`](web/index.html)，零外部 CDN、100% 离线，内置与 `mlprores.py` 逐字节一致的派发器与 `mlservice.py` 协议包（由 `tools/build_web.py` 自动生成并校验）。
 
-1. Windows 双击 [`启动网页激活器.bat`](启动网页激活器.bat)（启动本地 `http://localhost:8765/` 安全上下文并自动用 Chrome/Edge 打开）；macOS / Linux 可运行 `python3 -m http.server 8765 --bind 127.0.0.1 -d web` 后访问 `http://localhost:8765/`（或将 `web/index.html` 放到任意 HTTPS / GitHub Pages）。
+0. **最快方式（零安装）**：直接用桌面版 Chrome / Edge 打开在线版 **<https://wlxz-v.github.io/lumix-s9-prores422/>**（HTTPS 安全上下文，WebUSB / WebSerial 直接可用，手机也可打开）。
+1. 或者 Windows 双击 [`启动网页激活器.bat`](启动网页激活器.bat)（启动本地 `http://localhost:8765/` 安全上下文并自动用 Chrome/Edge 打开）；macOS / Linux 可运行 `python3 -m http.server 8765 --bind 127.0.0.1 -d web` 后访问 `http://localhost:8765/`（或将 `web/index.html` 放到任意 HTTPS 站点）。
 2. **第 1 步（WebUSB）**：连接服务模式 `04DA:2370` → 点击「连接并只读校验」→ 点击「写入 RAM 9340=1 开启串口」→ 保持相机开机拔插 USB 线。
 3. **第 2 步（WebSerial）**：点击「连接相机串口」→ 勾选「菜单分流 · ProRes 422 / HQ」（下方实时预览相机菜单对照表）→ 点击「一键安装并校验 ProRes」。
 4. 随时支持页面内热切换策略、读取实时遥测与一键双向无损卸载。
