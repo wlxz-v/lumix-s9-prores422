@@ -2,6 +2,14 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.9.0-beta.2] — 2026-12-06
+
+### 公测体验优化（Windows USB 驱动自检与网页端诊断）
+
+- **新增 Windows USB 驱动诊断模块 `tools/mlwindrv.py`**：通过 SetupAPI / CfgMgr32 枚举 `VID_04DA&PID_2370` 节点及所绑定服务（`winusb` / `libusbK` vs `usbccgp` / 存储 / MTP 类驱动），一眼区分「未进服务模式/线材不通」与「Windows 已枚举但未绑 WinUSB」。
+- **向导集成自动驱动排查**（`tools/quick_unlock.py`）：未检测到相机时自动运行 `mlwindrv.diagnose()` 并给出针对性 Zadig 步骤；新增 `python tools/quick_unlock.py --diagnose` 单独诊断参数。
+- **网页激活器升级**（`web/index.html` / `tools/build_web.py`）：新增「诊断：列出全部 USB 设备」按钮与平台分流错误提示（明确区分 Windows WinUSB/Zadig 缺失、安卓/iOS 限制、线材中断与程序占用）。
+
 ## [0.9.0-beta.1] — 2026-12-06
 
 首个公开测试（Public Beta）版本。目标是让 **纯原厂、未做任何激活的 DC-S9（FW 0210）**

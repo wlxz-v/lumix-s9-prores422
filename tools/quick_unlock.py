@@ -29,6 +29,7 @@ import mlconsole  # noqa: E402
 import mlprores as mp  # noqa: E402
 import mlservice  # noqa: E402
 import mlusb  # noqa: E402
+import mlwindrv  # noqa: E402
 
 POLICY_CHOICES = [
     ("1", "split-422", "菜单分流 - ProRes 422 [推荐]",
@@ -196,8 +197,24 @@ def wait_for_camera(preferred_port=None):
         print("未检测到处于串口模式或服务模式的 DC-S9。请按以下 3 步操作：")
         print("  1. 确认相机为 LUMIX DC-S9 且固件版本为 Ver 2.1 (0210)，关机状态。")
         print("  2. 同时按住机身背面【回放键(Playback) + AF-ON + 方向键下(Down)】，拨动电源开关开机，松开按键。")
-        print("  3. 用 USB-C 数据线连接相机与电脑（若首次连接，请先用 Zadig 将 04DA:2370 绑定 WinUSB）。")
+        print("  3. 用 USB-C 数据线连接相机与电脑。")
         _line("-")
+
+        # Windows driver audit: distinguishes "camera not in service mode" from
+        # "camera IS there but bound to a class driver Chrome/Python cannot open".
+        rep = mlwindrv.diagnose()
+        if rep.get("found"):
+            mlwindrv._print_human(rep)
+            if not rep.get("winusb_ready"):
+                print("  [关键] 相机已在 Windows 上枚举，但没绑 WinUSB ——")
+                print("         这就是『设备管理器里能看到、网页和向导却认不到』的原因。")
+                print("         请严格按上面 Zadig 步骤操作后，拔插 USB 线再重试。")
+                _line("-")
+        elif rep.get("applicable"):
+            print("  [驱动自检] Windows 上未发现 04DA:2370 节点：相机尚未进入服务模式，或线/口不通。")
+            print("             （确认按键组合与数据线后重试；若设备管理器出现黄色感叹号项，")
+            print("               说明已是它，只是没驱动 —— 用 Zadig 绑 WinUSB 即可。）")
+            _line("-")
         cmd = input("准备好后按 [回车] 重新扫描（也可直接输入 COM 号如 COM4，或输入 q 退出）: ").strip()
         if cmd.lower() in ("q", "quit", "exit"):
             return None
@@ -359,10 +376,16 @@ def main():
                     help="非交互指定录制策略（如 split-422 / split-hq / split-dual / 422 / hq / off）")
     ap.add_argument("--fhd-only", action="store_true", help="仅解锁 FHD（不打 4K Bank-7 补丁）")
     ap.add_argument("--self-check", action="store_true", help="离线自检脚本依赖、策略与派发器字节码")
+    ap.add_argument("--diagnose", action="store_true",
+                    help="只做 Windows USB 驱动诊断（检查 04DA:2370 是否绑定 WinUSB），不连接相机")
     args = ap.parse_args()
 
     if args.self_check:
         return cmd_self_check()
+
+    if args.diagnose:
+        _banner()
+        return mlwindrv.main([])
 
     _banner()
     try:
