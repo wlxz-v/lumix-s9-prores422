@@ -8,3 +8,7 @@ Thumbs.db
 firmware/*.bin
 firmware/*.zip
 firmware/partitions.json
+
+# 本地打包产物（发行包由 GitHub Release 提供）
+dist/
+*.zip
