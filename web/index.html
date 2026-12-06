@@ -216,21 +216,95 @@
     flex-wrap: wrap;
     gap: 14px;
   }
+  .prep-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 0 0 14px;
+  }
+  .prep-item {
+    background: #12151b;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .prep-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--blue-soft);
+    border: 1px solid rgba(78,161,255,0.45);
+    color: var(--blue);
+    font-size: 11.5px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .prep-title { font-weight: 700; font-size: 13px; margin: 0 0 3px; }
+  .prep-desc { font-size: 12px; color: var(--muted); margin: 0; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  details.faq {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+  }
+  details.faq summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--text);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary::after { content: "展开 ▾"; font-size: 12px; color: var(--muted); font-weight: 500; }
+  details.faq[open] summary::after { content: "收起 ▴"; }
+  .faq-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .faq-box {
+    background: #12151b;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 13px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .faq-box strong { color: var(--text); }
+  .faq-box h3 { margin: 0 0 6px; font-size: 13.5px; color: var(--text); }
+  @media (max-width: 680px) {
+    body { padding: 12px 10px 36px; }
+    header { padding: 16px; }
+    h1 { font-size: 18px; }
+    .card { padding: 14px; }
+    .prep-grid { grid-template-columns: 1fr; }
+    .btn-row { flex-direction: column; align-items: stretch; }
+    .btn-row button { width: 100%; padding: 11px 14px; }
+    .btn-row .badge { align-self: flex-start; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="title-row">
-      <h1>LUMIX DC-S9 (FW 0210) ProRes 422 / 422 HQ 离线激活器</h1>
+      <h1>LUMIX DC-S9 (FW 0210) ProRes 422 / 422 HQ 跨平台离线激活器</h1>
       <div class="badges">
         <span class="badge ok">100% 纯 RAM · 零闪存写入</span>
+        <span class="badge ok">桌面 + 安卓 Chrome 全流程</span>
         <span class="badge red">仅限 DC-S9 / FW 0210</span>
-        <span class="badge">单文件完全离线</span>
       </div>
     </div>
     <p class="sub">
-      适用于 100% 纯原厂未激活的 DC-S9 机身：通过浏览器原生 WebUSB 开启临时 RAM 串口，再通过 WebSerial 注入智能派发器 + 4K Bank-7 补丁。拔掉 USB 后即可在相机原生菜单中自由选择录制「原厂 MOV」或「Apple ProRes 422 / 422 HQ」，关机自动完全恢复原厂。
+      适用于 100% 纯原厂未激活的 DC-S9 机身：支持 <strong>Windows / macOS / Linux / Android（Chrome / Edge）</strong> 单网页全流程完成——第 1 步走 WebUSB 开启临时 RAM 串口，第 2 步桌面端走 WebSerial、<strong>安卓端自动走内置 WebUSB CDC-ACM 串口驱动（免装 App）</strong>注入智能派发器 + 4K Bank-7 补丁。关机自动 100% 恢复原厂。
     </p>
   </header>
 
@@ -239,20 +313,37 @@
   <div class="grid">
     <!-- STEP 1: WebUSB Service Mode -->
     <section class="card">
-      <h2><span class="step-num">1</span>纯原厂裸机：开启临时 RAM 调试串口（WebUSB）</h2>
+      <h2><span class="step-num">1</span>纯原厂裸机：开启临时 RAM 调试串口（WebUSB · 04DA:2370）</h2>
       <p class="hint">
-        若你的相机<strong>已经</strong>能看到虚拟串口（COMx / usbmodem），可跳过此步直接进入第 2 步。<br />
-        <strong>进服务模式：</strong>关机 → 按住机身背面 <code>回放键 + AF-ON + 方向下</code> → 拨动开机 → 松手 → 用 USB-C 数据线连接电脑。
+        若你的相机<strong>已经</strong>进入串口模式（<code>04DA:FFFE</code> / <code>COMx</code> / <code>usbmodem</code>），可直接跳过此步进入第 2 步。
       </p>
+      <div class="prep-grid">
+        <div class="prep-item">
+          <div class="prep-num">1</div>
+          <div class="prep-title">先拔线并关机</div>
+          <p class="prep-desc">拔掉 USB-C 线，确认机身电源拨至 OFF。</p>
+        </div>
+        <div class="prep-item">
+          <div class="prep-num">2</div>
+          <div class="prep-title">组合键进服务模式</div>
+          <p class="prep-desc">按住背面 <code>回放 + AF-ON + 方向下</code> → 拨开机 → 松手。</p>
+        </div>
+        <div class="prep-item">
+          <div class="prep-num">3</div>
+          <div class="prep-title">插 USB 3.0 数据线</div>
+          <p class="prep-desc">使用支持数据的 <strong>USB 3.0</strong> 线连电脑或安卓 OTG（安卓需先开 OTG 开关）。</p>
+        </div>
+      </div>
       <div class="btn-row">
         <button id="btnUsbProbe" class="blue">连接并只读校验 (04DA:2370)</button>
-        <button id="btnUsbDiag">诊断：列出全部 USB 设备</button>
+        <button id="btnUsbDiag">诊断：检测 USB 设备与速率</button>
         <button id="btnUsbEnable" class="primary" disabled>写入 RAM 9340=1 开启串口（零闪存写入）</button>
         <button id="btnUsbDisable" disabled>还原 RAM 9340=0</button>
       </div>
-      <div id="drvHelp" class="alert warn" style="display:none;"></div>
+      <div id="drvHelp" class="alert warn" style="display:none; margin-top:12px; margin-bottom:0;"></div>
       <div class="kv-grid" id="usbStatusGrid" style="display:none;">
         <div class="kv"><div class="k">机型识别 (CMD 0x02)</div><div class="v" id="kvModel">-</div></div>
+        <div class="kv"><div class="k">USB 链路速率</div><div class="v" id="kvUsbSpeed">-</div></div>
         <div class="kv"><div class="k">RAM 实时 9340</div><div class="v" id="kvLive9340">-</div></div>
         <div class="kv"><div class="k">EEPROM 0x10 / 0x11</div><div class="v" id="kvEeprom9340">-</div></div>
         <div class="kv"><div class="k">固件块 (CBW 0xA3)</div><div class="v" id="kvFwA3">-</div></div>
@@ -262,18 +353,20 @@
       </div>
     </section>
 
-    <!-- STEP 2: WebSerial Console & Mode Policy -->
+    <!-- STEP 2: Dual-Transport Serial Console (WebSerial + Pure-JS WebUSB CDC-ACM) -->
     <section class="card">
-      <h2><span class="step-num">2</span>选择相机菜单分流策略并注入 ProRes（WebSerial）</h2>
-      <p class="hint">
+      <h2><span class="step-num">2</span>选择相机菜单分流策略并注入 ProRes（WebSerial / WebUSB CDC-ACM）</h2>
+      <p class="hint" id="step2Hint">
         选择你希望拔掉 USB 线后相机原生菜单的行为（推荐 <strong>菜单分流模式</strong>，可随时在相机里切换录原厂 MOV 或 ProRes；配合机顶 <code>C1 / C2</code> 转盘可实现 0.5 秒一键切换）。
       </p>
 
       <div class="btn-row" style="margin-bottom: 12px;">
         <button id="btnSerialConnect" class="blue">连接相机串口 (115200 8N1)</button>
+        <button id="btnSerialConnectUsb" style="display:none;">用 WebUSB 直连串口 (04DA:FFFE)</button>
         <button id="btnSerialDisconnect" disabled>断开串口</button>
         <span id="serialBadge" class="badge">未连接</span>
       </div>
+      <div id="serialHelp" class="alert warn" style="display:none;"></div>
 
       <div class="policy-grid" id="policyGrid"></div>
 
@@ -293,12 +386,14 @@
 
       <div class="progress-wrap" id="progWrap"><div class="progress-bar" id="progBar"></div></div>
 
-      <table class="map-table" id="menuPreviewTable">
-        <thead>
-          <tr><th>相机原生录制质量菜单</th><th>实际录制输出编码（拔掉 USB 后直接生效）</th></tr>
-        </thead>
-        <tbody id="menuPreviewBody"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="map-table" id="menuPreviewTable">
+          <thead>
+            <tr><th>相机原生录制质量菜单</th><th>实际录制输出编码（拔掉 USB 后直接生效）</th></tr>
+          </thead>
+          <tbody id="menuPreviewBody"></tbody>
+        </table>
+      </div>
 
       <div class="kv-grid" id="liveTelemetryGrid" style="display:none;">
         <div class="kv"><div class="k">Hook @ 0x11C774A20</div><div class="v" id="kvHook">-</div></div>
@@ -317,6 +412,35 @@
       <div class="log-box" id="logBox"></div>
       <div class="footer-meta" id="footerMeta"></div>
     </section>
+
+    <!-- Multi-platform Troubleshooting & FAQ -->
+    <details class="faq" id="faqBox">
+      <summary>多平台连接排查与 FAQ（Android / Windows / macOS / Linux / iOS）</summary>
+      <div class="faq-grid">
+        <div class="faq-box">
+          <h3>Android 手机 / 平板（Chrome / Edge）</h3>
+          • <strong>无需安装 App</strong>：本页第 1 步走 WebUSB（<code>04DA:2370</code>），第 2 步自动启用纯 JS <strong>WebUSB CDC-ACM</strong> 串口驱动（<code>04DA:FFFE</code>）。<br />
+          • <strong>若第 1 步扫不到设备</strong>：① 打开系统设置里的「OTG 连接」；② DC-S9 服务模式要求 <strong>USB 3.0 SuperSpeed</strong>（Bulk 包长 1024 B），请确认手机 Type-C 支持 USB 3.x 且勿用纯充电线；③ C-to-C 直连易被 PD 协商成反向充电，建议改用「<strong>USB 3.0 C-to-A OTG 转接头 + 电脑已测通的 A-to-C 线</strong>」。<br />
+          • <strong>USB 2.0 手机保底用法</strong>：用电脑完成一次第 1 步后（相机不关机），任意 USB 2.0 安卓机都可直接走第 2 步 WebUSB CDC-ACM 在外拍现场热切换策略！
+        </div>
+        <div class="faq-box">
+          <h3>Windows 电脑（Chrome / Edge）</h3>
+          • <strong>免装驱动推荐</strong>：双击仓库根目录 <code>启动网页激活器.bat</code>，自动开启本机 WinUSB 桥接（免 Zadig），第 2 步走系统原生 COM 口（WebSerial）。<br />
+          • <strong>在线版 GitHub Pages</strong>：若第 1 步提示「无兼容设备」，用 <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener" style="color:var(--blue)">Zadig</a> → <code>List All Devices</code> → 选中 <code>04DA:2370</code> → 选 <code>WinUSB</code> → <code>Replace Driver</code> 后拔插一次 USB 线（<strong>切勿替换 04DA:FFFE 的 usbser 串口驱动</strong>）。
+        </div>
+        <div class="faq-box">
+          <h3>macOS / Linux / ChromeOS</h3>
+          • 使用 Chrome / Edge 打开本页即可直连，无需装驱动。<br />
+          • 若提示接口被占用（<code>Unable to claim</code> / <code>Access denied</code>），请先完全退出 <strong>LUMIX Tether / 照片 / Lightroom / OBS</strong>。<br />
+          • Linux 若普通用户无 <code>/dev/ttyACM*</code> 权限，可直接点第 2 步「用 WebUSB 直连串口」。
+        </div>
+        <div class="faq-box">
+          <h3>为什么不支持 iOS / Safari / Firefox？</h3>
+          • Apple Safari 与 iOS 上所有浏览器（均受 WebKit 限制）以及 Firefox 目前均<strong>不支持 WebUSB 与 WebSerial API</strong>，无法访问 USB 相机。<br />
+          • 请使用 Android Chrome/Edge 或 Windows / macOS / Linux 桌面端 Chrome/Edge。
+        </div>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -327,6 +451,7 @@ const S9_CFG = {
   "targetVersion": "0210",
   "usbVid": 1242,
   "usbPid": 9072,
+  "usbPidSerial": 65534,
   "codeVa": "0x11e5aa400",
   "ctlVa": "0x11e5aa600",
   "ctlMagic": 1347571506,
@@ -536,9 +661,9 @@ const PLATFORM = (() => {
 })();
 
 // Windows is the only platform where WebUSB requires a WinUSB-compatible driver.
-// On Android & iOS the blocker is different, and WebSerial simply does not exist there.
+// Windows is the only platform where WebUSB Stage-1 requires a WinUSB GUID driver.
+// Android Chrome/Edge supports WebUSB for BOTH Stage-1 (04DA:2370) AND Stage-2 (04DA:FFFE via pure-JS CDC-ACM).
 const NEEDS_WINUSB = PLATFORM.isWindows;
-const SERIAL_CAPABLE = !PLATFORM.isAndroid && !PLATFORM.isIOS;
 
 let localBridgeAvailable = false;
 
@@ -549,10 +674,60 @@ function driverHelpHtml() {
     Windows 10/11 会自动用内置 <code>winusb.inf</code> 驱动 <code>04DA:2370</code>，因此 Python 批处理可直接读取；
     但 Chrome/Edge WebUSB 额外要求注册表存在 <code>DeviceInterfaceGUIDs</code>，缺它就会显示「无兼容设备」。<br />
     • <strong>免装驱动解法（推荐）：</strong>直接双击项目根目录的 <code>启动网页激活器.bat</code>，本页面会自动启用<strong>本机 WinUSB 桥接</strong>（与批处理 100% 同通道，无需 Zadig），或直接使用 <code>一键启动_ProRes解锁向导.bat</code>。<br />
-    • <strong>若坚持用在线网页第 1 步：</strong>下载 <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">Zadig</a> → <code>Options → List All Devices</code> → 选中 <code>04DA:2370</code> → 右侧选 <code>WinUSB</code> → 点 <code>Replace Driver</code>（写入接口 GUID）→ <strong>拔插一次 USB 线</strong>再重试。<br /><br />
+    • <strong>若坚持用在线网页第 1 步：</strong>下载 <a href="https://zadig.akeo.ie/" target="_blank" rel="noopener" style="color:var(--blue)">Zadig</a> → <code>Options → List All Devices</code> → 选中 <code>04DA:2370</code> → 右侧选 <code>WinUSB</code> → 点 <code>Replace Driver</code>（写入接口 GUID）→ <strong>拔插一次 USB 线</strong>再重试。<br /><br />
     <strong>原因 B：相机已经处于串口模式（<code>04DA:FFFE</code> / <code>USB 串行设备 COMx</code>）</strong><br />
     如果你刚用批处理或工具开启过 RAM <code>9340=1</code>，相机此时已变成虚拟串口（不再是 <code>04DA:2370</code>），第 1 步 WebUSB 自然为空——请直接跳过第 1 步，点击下方<strong>第 2 步「连接相机串口」</strong>即可！
   `;
+}
+
+function androidHelpHtml(stage = 1) {
+  if (stage === 2) {
+    return `
+      <strong>安卓端第 2 步（WebUSB CDC-ACM · <code>04DA:FFFE</code>）未找到设备？请检查：</strong><br />
+      1. 确认已完成第 1 步（<code>9340=1</code>）并在相机<strong>保持开机</strong>状态下<strong>拔插了一次 USB 线</strong>。<br />
+      2. 确认手机系统设置中的<strong>「OTG 连接」</strong>已开启（OPPO / 一加 / vivo 等机型 10 分钟不用会自动关）。<br />
+      3. 若用 C-to-C 直连线被识别成反向充电，请换<strong>「USB-A 母口 OTG 转接头 + A-to-C 数据线」</strong>强制手机做 USB Host。<br />
+      4. 点上方第 1 步的<strong>「诊断：检测 USB 设备与速率」</strong>，看浏览器是否能扫到 <code>04DA:FFFE</code> 或其它松下 PID。
+    `;
+  }
+  return `
+    <strong>安卓端第 1 步（服务模式 <code>04DA:2370</code>）未找到设备？按以下 4 项排查：</strong><br />
+    1. <strong>打开系统 OTG 开关</strong>：OPPO / 一加 / Realme / vivo / iQOO 需在系统设置手动开启「OTG 连接」。<br />
+    2. <strong>必须使用 USB 3.0 线与支持 USB 3.x Host 的手机</strong>：DC-S9 服务模式会拒绝纯充电线和 USB 2.0 链路（Bulk 包长须为 <code>1024 B</code>；若手机口本身仅 USB 2.0，可用电脑开一次第 1 步后，回手机直接走第 2 步 WebUSB 串口！）。<br />
+    3. <strong>避免 C-to-C 角色协商成充电</strong>：手机和相机均支持 PD 供电，直连 C-to-C 线常协商失败；强烈建议改用<strong>「USB 3.0 Type-C 转 USB-A 母口 OTG 转接头 + 电脑已测通的 USB 3.0 A-to-C 线」</strong>强制手机处于 Host 角色。<br />
+    4. <strong>确认进入顺序</strong>：先拔线关机 → 按住 <code>回放 + AF-ON + 方向下</code> 开机 → 再插线。若相机已经开过串口（<code>04DA:FFFE</code>），请直接跳到下方第 2 步。
+  `;
+}
+
+function usbSpeedLabel(maxPkt) {
+  if (maxPkt >= 1024) return `USB 3.x SuperSpeed (${maxPkt} B/包 · 就绪)`;
+  if (maxPkt >= 512) return `USB 2.0 High-Speed (${maxPkt} B/包 · 服务模式易拒握)`;
+  if (maxPkt > 0) return `USB 1.x (${maxPkt} B/包)`;
+  return "未知";
+}
+
+function inspectDeviceDescriptors(dev) {
+  const ifaces = [];
+  let maxBulkPkt = 0;
+  const cfgs = dev.configurations && dev.configurations.length
+    ? dev.configurations
+    : (dev.configuration ? [dev.configuration] : []);
+  for (const cfg of cfgs) {
+    for (const iface of (cfg.interfaces || [])) {
+      const alt = iface.alternate || (iface.alternates && iface.alternates[0]);
+      if (!alt) continue;
+      const eps = [];
+      for (const ep of (alt.endpoints || [])) {
+        if (ep.type === "bulk" && (ep.packetSize || 0) > maxBulkPkt) {
+          maxBulkPkt = ep.packetSize || 0;
+        }
+        eps.push(`${ep.direction === "in" ? "IN" : "OUT"}#${ep.endpointNumber}(${ep.type},${ep.packetSize || 0}B)`);
+      }
+      ifaces.push(`#${iface.interfaceNumber} cls=0x${alt.interfaceClass.toString(16).padStart(2,"0")}/0x${alt.interfaceSubclass.toString(16).padStart(2,"0")}/0x${alt.interfaceProtocol.toString(16).padStart(2,"0")} [${eps.join(", ")}]`);
+    }
+    break;
+  }
+  return { ifaces, maxBulkPkt };
 }
 
 async function detectLocalBridge() {
@@ -590,29 +765,26 @@ function checkEnvironment() {
   if (!secure) {
     banner.innerHTML = `<div class="alert warn">
       <strong>当前页面处于非安全上下文（例如直接双击 file:// 打开）</strong>：Chrome/Edge 会禁用 WebUSB 与 WebSerial。<br />
-      请直接运行项目根目录的 <code>启动网页激活器.bat</code>（自动通过 <code>http://localhost:8765</code> 打开并启用免 Zadig 本机桥接），或访问在线版 <a href="https://wlxz-v.github.io/lumix-s9-prores422/" target="_blank" rel="noopener">GitHub Pages</a>。
+      请直接运行项目根目录的 <code>启动网页激活器.bat</code>（自动通过 <code>http://localhost:8765</code> 打开并启用免 Zadig 本机桥接），或访问在线版 <a href="https://wlxz-v.github.io/lumix-s9-prores422/" target="_blank" rel="noopener" style="color:var(--blue)">GitHub Pages</a>。
     </div>`;
-  } else if (!hasUsb && !hasSerial) {
+  } else if (PLATFORM.isIOS || (!hasUsb && !hasSerial)) {
     banner.innerHTML = `<div class="alert warn">
-      当前浏览器不支持 WebUSB / WebSerial。请使用桌面端 <strong>Chrome 或 Edge（89+）</strong>。
+      <strong>当前浏览器不支持 WebUSB / WebSerial。</strong><br />
+      ${PLATFORM.isIOS
+        ? "iOS / iPadOS 上所有浏览器受 Apple WebKit 限制均无法访问 USB 外设，请改用 <strong>Android Chrome/Edge</strong> 或 <strong>Windows / macOS / Linux 桌面端 Chrome/Edge</strong>。"
+        : "请使用 <strong>Chrome 或 Edge（89+）</strong>（支持 Windows / macOS / Linux / Android）。"}
     </div>`;
-  } else if (PLATFORM.isAndroid || PLATFORM.isIOS) {
-    banner.innerHTML = `<div class="alert warn">
-      <strong>手机 / 平板无法完成全部流程。</strong><br />
-      安卓 Chrome <strong>没有 WebSerial</strong>（<code>navigator.serial</code> 不存在），iOS 两个 API 都没有。<br />
-      <strong>第 2 步注入 ProRes 必须走串口</strong>，请改用桌面电脑：Windows 双击 <code>启动网页激活器.bat</code> 或 <code>一键启动_ProRes解锁向导.bat</code>；macOS 直接开本页即可。
-    </div>`;
-    $("btnUsbProbe").disabled = true;
-    $("btnSerialConnect").disabled = true;
-    $("btnUsbDiag").disabled = true;
-    return;
   } else if (hasUsb && !hasSerial) {
-    banner.innerHTML = `<div class="alert info">
-      检测到 <strong>WebUSB</strong> 但没有 <strong>WebSerial</strong>：可完成第 1 步，第 2 步请换桌面 Chrome/Edge。
+    const platTag = PLATFORM.isAndroid ? "Android Chrome / Edge" : "当前浏览器（WebUSB 模式）";
+    banner.innerHTML = `<div class="alert ok">
+      <strong>${platTag} 已就绪（全流程 WebUSB · 免装 App）：</strong><br />
+      第 1 步走 WebUSB（<code>04DA:2370</code>），第 2 步自动启用内置纯 JS <strong>WebUSB CDC-ACM</strong> 串口驱动（<code>04DA:FFFE</code>），不再依赖桌面端 WebSerial。<br />
+      <span style="opacity:0.9;">OTG 提示：请先开启手机「OTG 连接」开关；第 1 步需 USB 3.0 线/口（建议用 USB 3.0 C-to-A OTG 转接头 + A-to-C 线防 PD 反向充电）；若手机仅 USB 2.0，电脑开一次串口后，手机仍可走第 2 步随时热切换策略。</span>
     </div>`;
+    $("btnSerialConnect").textContent = "连接相机串口 (WebUSB CDC-ACM · 04DA:FFFE)";
   } else if (hasUsb && hasSerial) {
     banner.innerHTML = `<div class="alert ok">
-      浏览器环境就绪：<strong>WebUSB + WebSerial</strong> 均可用（安全上下文）。全部操作 100% 本地离线执行，不上传任何数据。`;
+      浏览器环境就绪：<strong>WebUSB + WebSerial + WebUSB CDC-ACM</strong> 均可用（安全上下文）。全部操作 100% 本地离线执行，不上传任何数据。`;
     if (NEEDS_WINUSB) {
       banner.innerHTML += `<br /><br />
         <strong>Windows 提示：</strong>若在线版第 1 步提示「无兼容设备」，通常是 Windows 自带 <code>winusb.inf</code> 缺少接口 GUID（或相机已处于 COM 串口模式）——
@@ -620,10 +792,22 @@ function checkEnvironment() {
         ，或直接运行本地 <code>启动网页激活器.bat</code>。`;
     }
     banner.innerHTML += "</div>";
+    if (!PLATFORM.isWindows) {
+      $("btnSerialConnectUsb").style.display = "inline-block";
+    }
+  } else if (!hasUsb && hasSerial) {
+    banner.innerHTML = `<div class="alert info">
+      检测到 <strong>WebSerial</strong>（无 WebUSB）：若相机已处于串口模式（COMx / usbmodem），可直接执行第 2 步。
+    </div>`;
   }
-  if (!hasUsb || !secure) $("btnUsbProbe").disabled = true;
-  if (!hasSerial || !secure || !SERIAL_CAPABLE) $("btnSerialConnect").disabled = true;
-  if (!hasUsb || !secure) $("btnUsbDiag").disabled = true;
+
+  if (!secure || PLATFORM.isIOS || !hasUsb) {
+    $("btnUsbProbe").disabled = true;
+    $("btnUsbDiag").disabled = true;
+  }
+  if (!secure || PLATFORM.isIOS || (!hasSerial && !hasUsb)) {
+    $("btnSerialConnect").disabled = true;
+  }
 
   const showHelp = $("btnShowDrvHelp");
   if (showHelp) showHelp.addEventListener("click", () => {
@@ -645,6 +829,9 @@ function checkEnvironment() {
 // PART 1: WebUSB Service Mode Transport (Byte-exact match to tools/mlservice.py)
 // =========================================================================
 let usbDev = null;
+let usbEpOut = 1;
+let usbEpIn = 1;
+let usbBulkPkt = 0;
 let usbProbeState = null;
 
 function pktShort(cmd) {
@@ -715,14 +902,14 @@ async function usbControl(dev, wIndex) {
   if (res.status !== "ok") throw new Error(`controlTransferOut(wIndex=${wIndex}) status=${res.status}`);
 }
 async function usbBulkOut(dev, data) {
-  const res = await dev.transferOut(1, data);
+  const res = await dev.transferOut(usbEpOut, data);
   if (res.status !== "ok" || res.bytesWritten !== data.length) {
-    throw new Error(`bulkOut failed: status=${res.status}, written=${res.bytesWritten}/${data.length}`);
+    throw new Error(`bulkOut(ep=${usbEpOut}) failed: status=${res.status}, written=${res.bytesWritten}/${data.length}`);
   }
 }
 async function usbBulkIn(dev, maxLen) {
-  const res = await dev.transferIn(1, maxLen);
-  if (res.status !== "ok") throw new Error(`bulkIn failed: status=${res.status}`);
+  const res = await dev.transferIn(usbEpIn, maxLen);
+  if (res.status !== "ok") throw new Error(`bulkIn(ep=${usbEpIn}) failed: status=${res.status}`);
   return new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength);
 }
 async function usbExchange(dev, pkt, expectedCmd) {
@@ -769,6 +956,7 @@ async function usbProbeFlow() {
       $("drvHelp").style.display = "none";
       $("usbStatusGrid").style.display = "grid";
       $("kvModel").textContent = j.modelId;
+      $("kvUsbSpeed").textContent = j.speed || "WinUSB";
       $("kvLive9340").textContent = `0x${j.wLive.toString(16).padStart(4, "0")}`;
       $("kvEeprom9340").textContent = `0x${j.w10.toString(16).padStart(4, "0")} / 0x${j.w11.toString(16).padStart(4, "0")}`;
       $("kvFwA3").textContent = j.a3Ascii;
@@ -788,16 +976,32 @@ async function usbProbeFlow() {
       });
       await usbDev.open();
       if (!usbDev.configuration) await usbDev.selectConfiguration(1);
-      let ifaceNum = 0;
+      let targetIface = usbDev.configuration.interfaces[0];
       for (const iface of usbDev.configuration.interfaces) {
         const alt = iface.alternate;
         if (alt.interfaceClass === 0xFF && alt.interfaceSubclass === 0xA0 && alt.interfaceProtocol === 0xB0) {
-          ifaceNum = iface.interfaceNumber;
+          targetIface = iface;
           break;
         }
       }
-      await usbDev.claimInterface(ifaceNum);
-      log(`[WebUSB] 已打开 04DA:2370 (interface #${ifaceNum})`, "log-ok");
+      if (!targetIface) throw new Error("未在 04DA:2370 中找到可用 USB 接口");
+      await usbDev.claimInterface(targetIface.interfaceNumber);
+
+      usbEpOut = 0; usbEpIn = 0; usbBulkPkt = 0;
+      for (const ep of (targetIface.alternate.endpoints || [])) {
+        if (ep.type === "bulk") {
+          if (ep.direction === "out" && !usbEpOut) usbEpOut = ep.endpointNumber;
+          if (ep.direction === "in" && !usbEpIn) usbEpIn = ep.endpointNumber;
+          if ((ep.packetSize || 0) > usbBulkPkt) usbBulkPkt = ep.packetSize || 0;
+        }
+      }
+      if (!usbEpOut || !usbEpIn) {
+        throw new Error(`未找到 Bulk OUT/IN 端点 (iface #${targetIface.interfaceNumber})`);
+      }
+      log(`[WebUSB] 已打开 04DA:2370 (iface #${targetIface.interfaceNumber}, OUT=${usbEpOut}, IN=${usbEpIn}, ${usbSpeedLabel(usbBulkPkt)})`, "log-ok");
+      if (usbBulkPkt > 0 && usbBulkPkt < 1024) {
+        log("[WebUSB 提示] 当前 Bulk 最大包长仅 512 B（USB 2.0 链路），DC-S9 服务模式可能超时或拒握；若失败请换 USB 3.0 数据线 / OTG 转接头。", "log-warn");
+      }
     }
 
     const p02 = await usbExchange(usbDev, pktShort(0x02), 0x03);
@@ -821,8 +1025,10 @@ async function usbProbeFlow() {
     log(`[WebUSB] Word 9340: live_RAM=0x${wLive.toString(16).padStart(4,"0")}, saved_0x10=0x${w10.toString(16).padStart(4,"0")}, saved_0x11=0x${w11.toString(16).padStart(4,"0")}`, "log-ok");
 
     usbProbeState = { modelId, cfgLive, cfg10, cfg11, wLive, w10, w11 };
+    $("drvHelp").style.display = "none";
     $("usbStatusGrid").style.display = "grid";
     $("kvModel").textContent = modelId;
+    $("kvUsbSpeed").textContent = usbSpeedLabel(usbBulkPkt);
     $("kvLive9340").textContent = `0x${wLive.toString(16).padStart(4, "0")}`;
     $("kvEeprom9340").textContent = `0x${w10.toString(16).padStart(4, "0")} / 0x${w11.toString(16).padStart(4, "0")}`;
     $("kvFwA3").textContent = a3Ascii;
@@ -844,27 +1050,32 @@ function reportUsbFailure(e) {
   if (name === "NotFoundError") {
     if (PLATFORM.isWindows) {
       html = driverHelpHtml();
-    } else if (PLATFORM.isAndroid || PLATFORM.isIOS) {
-      html = `<strong>手机上无法完成此步。</strong>请改用桌面电脑（Windows 双击 <code>启动网页激活器.bat</code> 或 macOS Chrome）。`;
+    } else if (PLATFORM.isAndroid) {
+      html = androidHelpHtml(1);
     } else {
       html = `<strong>未选择设备或设备未出现。</strong>请确认相机已进入服务模式（关机 → 按住
-        <code>回放 + AF-ON + 方向下</code> → 拨电源开机 → 松手），或若已开启串口请直接跳到第 2 步。`;
+        <code>回放 + AF-ON + 方向下</code> → 拨电源开机 → 松手），使用 USB 3.0 数据线；若已开启串口请直接跳到第 2 步。`;
     }
   } else if (name === "SecurityError" || /Access denied|Unable to claim/i.test(msg)) {
     html = `<strong>设备被别的驱动 / 程序占用了。</strong><br />
-      请先关闭 LUMIX Tether、相机助手、OBS 等程序；如仍在 Windows 浏览器报此错：<br /><br />` + driverHelpHtml();
-  } else if (name === "NetworkError" || /disconnected|transfer/i.test(msg)) {
-    html = `<strong>USB 传输中断。</strong>多半是线材 / 接触问题：换 USB 3 数据线、换主板后置 USB 口，并确认相机未断电。`;
+      请先关闭 LUMIX Tether、相机助手、照片、Lightroom、OBS 或手机端其他相机 App；`
+      + (PLATFORM.isWindows ? `<br /><br />${driverHelpHtml()}` : "");
+  } else if (name === "NetworkError" || /disconnected|transfer|short reply|CBW/i.test(msg)) {
+    html = `<strong>USB 传输中断或服务模式拒握。</strong>`
+      + (usbBulkPkt > 0 && usbBulkPkt < 1024
+        ? `<br />检测到当前链路仅为 <strong>USB 2.0 (${usbBulkPkt} B/包)</strong>，DC-S9 服务模式硬性要求 USB 3.0 SuperSpeed（1024 B/包）。请换 USB 3.0 数据线 / OTG 转接头。`
+        : `<br />请更换支持数据的 USB 3.0 数据线（避免纯充电线）、换用后置 USB 口或 USB 3.0 OTG 转接头，并确认相机未断电。`);
   } else {
     html = `<strong>未预期的错误：</strong><code>${msg}</code><br />
-      可点击「诊断」查看本机设备与驱动状态。`;
+      可点击「诊断：检测 USB 设备与速率」查看浏览器可见设备与包长。`;
   }
   const box = $("drvHelp");
+  box.className = "alert warn";
   box.innerHTML = html;
   box.style.display = "block";
 }
 
-// Diagnostic: use local mlwindrv bridge when available, else open unfiltered WebUSB chooser.
+// Diagnostic: use local mlwindrv bridge when available, else inspect unfiltered WebUSB device & speed.
 async function usbDiagFlow() {
   if (localBridgeAvailable) {
     try {
@@ -874,6 +1085,7 @@ async function usbDiagFlow() {
       const ports = (j.comPorts || []).map(p => `${p.port} (${p.desc})`).join(" / ") || "无";
       const box = $("drvHelp");
       const actions = (d.actions || []).map((a, i) => `${i + 1}. ${a}`).join("<br />");
+      box.className = d.serial_ready || d.winusb_ready ? "alert ok" : "alert warn";
       box.innerHTML = `<strong>本机诊断结论 [${d.verdict || "?"}]：</strong>${d.verdict_text || ""}<br />
         <strong>当前系统 COM 串口：</strong><code>${ports}</code>` + (actions ? `<br /><br />${actions}` : "");
       box.style.display = "block";
@@ -884,24 +1096,53 @@ async function usbDiagFlow() {
     return;
   }
   try {
+    const granted = await navigator.usb.getDevices();
+    if (granted.length > 0) {
+      const summary = granted.map(d => `${d.vendorId.toString(16).padStart(4,"0")}:${d.productId.toString(16).padStart(4,"0")} ${d.productName || ""}`).join("; ");
+      log(`[诊断] 已授权设备 (${granted.length}): ${summary}`);
+    }
     const dev = await navigator.usb.requestDevice({ filters: [] });
-    log(`[诊断] 浏览器可见设备：VID=0x${dev.vendorId.toString(16).padStart(4, "0")} PID=0x${dev.productId.toString(16).padStart(4, "0")} "${dev.productName || "(无名称)"}"`, "log-ok");
-    const isS9 = dev.vendorId === S9_CFG.usbVid && dev.productId === S9_CFG.usbPid;
+    const vid = dev.vendorId.toString(16).padStart(4, "0").toUpperCase();
+    const pid = dev.productId.toString(16).padStart(4, "0").toUpperCase();
+    const desc = inspectDeviceDescriptors(dev);
+    const speedTxt = usbSpeedLabel(desc.maxBulkPkt);
+    log(`[诊断] 选中设备：${vid}:${pid} "${dev.productName || "(无名称)"}" | USB ${dev.usbVersionMajor}.${dev.usbVersionMinor} | ${speedTxt}`, "log-ok");
+    if (desc.ifaces.length) log(`[诊断] 接口：${desc.ifaces.join(" ; ")}`);
+
     const box = $("drvHelp");
-    if (isS9) {
-      box.innerHTML = `<strong>浏览器能看到 DC-S9（04DA:2370），驱动与 GUID 均正常。</strong>
-        请回到第 1 步点「连接并只读校验」，在弹窗里选中它即可。`;
+    const isSvc = dev.vendorId === S9_CFG.usbVid && dev.productId === S9_CFG.usbPid;
+    const isSer = dev.vendorId === S9_CFG.usbVid && dev.productId === S9_CFG.usbPidSerial;
+    const isPana = dev.vendorId === S9_CFG.usbVid;
+
+    if (isSvc && desc.maxBulkPkt >= 1024) {
+      box.className = "alert ok";
+      box.innerHTML = `<strong>诊断通过：已枚举 DC-S9 服务模式 (<code>04DA:2370</code>)，链路为 ${speedTxt}！</strong><br />
+        请直接点击上方「连接并只读校验 (04DA:2370)」。`;
+    } else if (isSvc) {
+      box.className = "alert warn";
+      box.innerHTML = `<strong>已枚举 <code>04DA:2370</code>，但链路降级为 ${speedTxt}。</strong><br />
+        DC-S9 服务模式在 USB 2.0 下极易拒握或超时：请更换支持 5Gbps+ 的 USB 3.0 数据线 / USB 3.0 OTG 转接头（若手机口物理仅 USB 2.0，请改用电脑完成第 1 步，再回手机走第 2 步）。`;
+    } else if (isSer) {
+      box.className = "alert ok";
+      box.innerHTML = `<strong>检测到相机已处于串口模式 (<code>04DA:FFFE</code> · ${speedTxt})！</strong><br />
+        无需再执行第 1 步，请直接滑动到下方<strong>第 2 步</strong>点击「连接相机串口」完成 ProRes 注入。`;
+    } else if (isPana) {
+      box.className = "alert warn";
+      box.innerHTML = `<strong>检测到松下相机 (<code>${vid}:${pid}</code> · ${dev.productName || "未知"})，但不是服务模式 (<code>04DA:2370</code>) 或串口模式 (<code>04DA:FFFE</code>)。</strong><br />
+        说明相机处于普通 USB 模式（MTP / 存储 / Tether）：请先拔线关机，按住 <code>回放 + AF-ON + 方向下</code> 拨开机后再插线。`;
     } else {
-      box.innerHTML = `<strong>浏览器能看到其他 USB 设备，但列表里没有 <code>04DA:2370</code>。</strong><br /><br />`
-        + (NEEDS_WINUSB ? driverHelpHtml() : "请确认相机已进入服务模式，或若已进入串口模式请直接跳到第 2 步。");
+      box.className = "alert warn";
+      box.innerHTML = `<strong>浏览器看到了其它设备 (<code>${vid}:${pid}</code>)，但未看到 DC-S9 (<code>04DA:2370</code> / <code>04DA:FFFE</code>)。</strong><br /><br />`
+        + (NEEDS_WINUSB ? driverHelpHtml() : (PLATFORM.isAndroid ? androidHelpHtml(1) : "请确认相机已进入服务模式或串口模式，并使用支持数据的 USB 3.0 线。"));
     }
     box.style.display = "block";
   } catch (e) {
     const name = (e && e.name) || "";
     if (name === "NotFoundError") {
       const box = $("drvHelp");
-      box.innerHTML = `<strong>诊断结果：浏览器 WebUSB 选择框为空。</strong><br /><br />`
-        + (NEEDS_WINUSB ? driverHelpHtml() : "请确认相机已进入服务模式并使用支持数据的 USB-C 线。");
+      box.className = "alert warn";
+      box.innerHTML = `<strong>诊断结果：浏览器 WebUSB 选择框为空（未枚举到任何可访问设备）。</strong><br /><br />`
+        + (NEEDS_WINUSB ? driverHelpHtml() : (PLATFORM.isAndroid ? androidHelpHtml(1) : "请确认相机已进入服务模式并使用支持数据的 USB 3.0 线。"));
       box.style.display = "block";
     } else {
       log(`[诊断 错误] ${name ? name + ": " : ""}${(e && e.message) || e}`, "log-err");
@@ -971,22 +1212,76 @@ async function usbSetSelector(val) {
 }
 
 // =========================================================================
-// PART 2: WebSerial Console Transport (Byte-exact match to mlconsole.py + mlprores.py)
+// PART 2: Dual-Transport Console (WebSerial + Pure-JS WebUSB CDC-ACM)
 // =========================================================================
+let serialTransport = null; // "webserial" | "webusb" | null
 let serialPort = null;
 let serialReader = null;
 let serialWriter = null;
+let usbSerialDev = null;
+let usbSerialEpOut = 0;
+let usbSerialEpIn = 0;
+let usbSerialDataIface = -1;
+let usbSerialCommIface = -1;
 let serialRxBuf = "";
 let serialLastRxTime = 0;
 let serialReading = false;
 
-async function serialConnect() {
+async function serialWriteRaw(u8) {
+  if (serialTransport === "webserial") {
+    if (!serialWriter) throw new Error("WebSerial 写入通道未就绪");
+    await serialWriter.write(u8);
+  } else if (serialTransport === "webusb") {
+    if (!usbSerialDev || !usbSerialDev.opened) throw new Error("WebUSB CDC 串口未连接");
+    const res = await usbSerialDev.transferOut(usbSerialEpOut, u8);
+    if (res.status === "stall") {
+      await usbSerialDev.clearHalt("out", usbSerialEpOut);
+      throw new Error("WebUSB CDC 写入端点 STALL");
+    }
+    if (res.status !== "ok" || res.bytesWritten !== u8.length) {
+      throw new Error(`WebUSB CDC 写入不完整: ${res.status} (${res.bytesWritten}/${u8.length})`);
+    }
+  } else {
+    throw new Error("串口未连接");
+  }
+}
+
+async function verifyConsoleIdentity(tag) {
+  await serialCmd("", 400);
+  const ver = await serialCmd("version", 900);
+  if (!ver.includes(S9_CFG.targetModel) || !ver.includes(S9_CFG.targetVersion)) {
+    log(`[串口警告] version 返回未包含 ${S9_CFG.targetModel} / ${S9_CFG.targetVersion}，重试一次...`, "log-warn");
+    const ver2 = await serialCmd("version", 900);
+    if (!ver2.includes(S9_CFG.targetModel) || !ver2.includes(S9_CFG.targetVersion)) {
+      await serialDisconnect();
+      throw new Error(`身份核验失败：期望 ${S9_CFG.targetModel} ${S9_CFG.targetVersion}，实际返回: ${JSON.stringify((ver + ver2).slice(0, 120))}`);
+    }
+  }
+  log(`[${tag}] 已连接并核验通过：LUMIX ${S9_CFG.targetModel} FW ${S9_CFG.targetVersion}`, "log-ok");
+  $("serialHelp").style.display = "none";
+  setSerialUi(true, tag);
+  await doStatus();
+}
+
+async function serialConnectWebSerial() {
+  if (!("serial" in navigator)) {
+    return serialConnectWebUsb();
+  }
   try {
-    serialPort = await navigator.serial.requestPort();
+    if (serialTransport) await serialDisconnect();
+    serialPort = await navigator.serial.requestPort({
+      filters: [{ usbVendorId: S9_CFG.usbVid, usbProductId: S9_CFG.usbPidSerial }],
+    }).catch(async (e) => {
+      if (e && e.name === "NotFoundError") {
+        return navigator.serial.requestPort();
+      }
+      throw e;
+    });
     await serialPort.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: "none", flowControl: "none" });
     try { await serialPort.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (_) {}
     serialWriter = serialPort.writable.getWriter();
     serialReader = serialPort.readable.getReader();
+    serialTransport = "webserial";
     serialRxBuf = "";
     serialReading = true;
 
@@ -1002,41 +1297,184 @@ async function serialConnect() {
           }
         }
       } catch (err) {
-        if (serialReading) log(`[串口读取结束] ${err.message || err}`, "log-warn");
+        if (serialReading) log(`[WebSerial 读取结束] ${err.message || err}`, "log-warn");
       }
     })();
 
-    await serialCmd("", 400);
-    const ver = await serialCmd("version", 900);
-    if (!ver.includes(S9_CFG.targetModel) || !ver.includes(S9_CFG.targetVersion)) {
-      log(`[串口警告] version 返回未包含 ${S9_CFG.targetModel} / ${S9_CFG.targetVersion}，重试一次...`, "log-warn");
-      const ver2 = await serialCmd("version", 900);
-      if (!ver2.includes(S9_CFG.targetModel) || !ver2.includes(S9_CFG.targetVersion)) {
-        await serialDisconnect();
-        throw new Error(`身份核验失败：期望 ${S9_CFG.targetModel} ${S9_CFG.targetVersion}，实际返回: ${JSON.stringify((ver + ver2).slice(0, 120))}`);
-      }
-    }
-
-    log(`[WebSerial] 已连接并核验通过：LUMIX ${S9_CFG.targetModel} FW ${S9_CFG.targetVersion}`, "log-ok");
-    setSerialUi(true);
-    await doStatus();
+    await verifyConsoleIdentity("WebSerial");
   } catch (e) {
     log(`[WebSerial 错误] ${e.message || e}`, "log-err");
+    if (e && e.name === "NotFoundError") {
+      const box = $("serialHelp");
+      box.innerHTML = `<strong>未选择串口设备。</strong>请确认已完成第 1 步并保持相机开机拔插了一次 USB 线（系统应出现 <code>04DA:FFFE</code> 虚拟串口）。`;
+      box.style.display = "block";
+    }
   }
 }
 
+async function serialConnectWebUsb() {
+  if (!("usb" in navigator)) {
+    log("[WebUSB CDC 错误] 当前浏览器不支持 WebUSB。", "log-err");
+    return;
+  }
+  try {
+    if (serialTransport) await serialDisconnect();
+    const dev = await navigator.usb.requestDevice({
+      filters: [{ vendorId: S9_CFG.usbVid, productId: S9_CFG.usbPidSerial }],
+    });
+    if (!dev.opened) await dev.open();
+    if (!dev.configuration) await dev.selectConfiguration(1);
+
+    // Discover CDC-ACM Communication (0x02) & Data (0x0A) interfaces + Bulk OUT/IN endpoints
+    let commIface = null;
+    let dataIface = null;
+    let epOut = 0, epIn = 0, epInPkt = 64;
+    for (const iface of dev.configuration.interfaces) {
+      const alt = iface.alternate;
+      if (alt.interfaceClass === 0x02 && !commIface) commIface = iface;
+      if (alt.interfaceClass === 0x0A && !dataIface) dataIface = iface;
+    }
+    if (dataIface) {
+      for (const ep of dataIface.alternate.endpoints) {
+        if (ep.type === "bulk") {
+          if (ep.direction === "out" && !epOut) epOut = ep.endpointNumber;
+          if (ep.direction === "in" && !epIn) { epIn = ep.endpointNumber; epInPkt = ep.packetSize || 64; }
+        }
+      }
+    }
+    if (!dataIface || !epOut || !epIn) {
+      for (const iface of dev.configuration.interfaces) {
+        let o = 0, i = 0, p = 64;
+        for (const ep of iface.alternate.endpoints) {
+          if (ep.type === "bulk") {
+            if (ep.direction === "out" && !o) o = ep.endpointNumber;
+            if (ep.direction === "in" && !i) { i = ep.endpointNumber; p = ep.packetSize || 64; }
+          }
+        }
+        if (o && i) { dataIface = iface; epOut = o; epIn = i; epInPkt = p; break; }
+      }
+    }
+    if (!dataIface || !epOut || !epIn) {
+      try { await dev.close(); } catch (_) {}
+      throw new Error("未在 04DA:FFFE 中找到 CDC-ACM Bulk 数据端点");
+    }
+
+    await dev.claimInterface(dataIface.interfaceNumber);
+    let claimedComm = -1;
+    if (commIface && commIface.interfaceNumber !== dataIface.interfaceNumber) {
+      try {
+        await dev.claimInterface(commIface.interfaceNumber);
+        claimedComm = commIface.interfaceNumber;
+      } catch (err) {
+        log(`[WebUSB CDC] 通信接口 #${commIface.interfaceNumber} claim 跳过 (${err.message || err})`, "log-warn");
+      }
+    }
+    const ctlIfaceNum = claimedComm >= 0 ? claimedComm : dataIface.interfaceNumber;
+
+    // CDC-ACM SET_LINE_CODING (0x20): 115200 baud, 1 stop bit, no parity, 8 data bits
+    const lc = new Uint8Array(7);
+    new DataView(lc.buffer).setUint32(0, 115200, true);
+    lc[4] = 0; lc[5] = 0; lc[6] = 8;
+    try {
+      await dev.controlTransferOut({
+        requestType: "class", recipient: "interface",
+        request: 0x20, value: 0, index: ctlIfaceNum,
+      }, lc);
+    } catch (err) {
+      log(`[WebUSB CDC] SET_LINE_CODING 跳过 (${err.message || err})`, "log-warn");
+    }
+
+    // CDC-ACM SET_CONTROL_LINE_STATE (0x22): DTR=1 (bit0) | RTS=1 (bit1)
+    try {
+      await dev.controlTransferOut({
+        requestType: "class", recipient: "interface",
+        request: 0x22, value: 0x03, index: ctlIfaceNum,
+      });
+    } catch (err) {
+      log(`[WebUSB CDC] SET_CONTROL_LINE_STATE 跳过 (${err.message || err})`, "log-warn");
+    }
+
+    usbSerialDev = dev;
+    usbSerialEpOut = epOut;
+    usbSerialEpIn = epIn;
+    usbSerialDataIface = dataIface.interfaceNumber;
+    usbSerialCommIface = claimedComm;
+    serialTransport = "webusb";
+    serialRxBuf = "";
+    serialReading = true;
+    log(`[WebUSB CDC] 已打开 04DA:FFFE (data=#${usbSerialDataIface}, ctl=#${ctlIfaceNum}, OUT=${epOut}, IN=${epIn}, ${usbSpeedLabel(epInPkt)})`, "log-ok");
+
+    const readLen = Math.max(epInPkt || 64, 4096);
+    (async () => {
+      const dec = new TextDecoder("utf-8");
+      while (serialReading && usbSerialDev === dev) {
+        try {
+          const res = await dev.transferIn(epIn, readLen);
+          if (!serialReading) break;
+          if (res.status === "ok" && res.data && res.data.byteLength > 0) {
+            const u8 = new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength);
+            serialRxBuf += dec.decode(u8, { stream: true });
+            serialLastRxTime = performance.now();
+          } else if (res.status === "stall") {
+            await dev.clearHalt("in", epIn);
+          }
+        } catch (err) {
+          if (serialReading) log(`[WebUSB CDC 读取结束] ${err.message || err}`, "log-warn");
+          break;
+        }
+      }
+    })();
+
+    await verifyConsoleIdentity("WebUSB CDC");
+  } catch (e) {
+    log(`[WebUSB CDC 错误] ${e.message || e}`, "log-err");
+    const box = $("serialHelp");
+    if (e && e.name === "NotFoundError") {
+      box.innerHTML = PLATFORM.isAndroid
+        ? androidHelpHtml(2)
+        : `<strong>未找到 04DA:FFFE 串口设备。</strong>请确认已完成第 1 步并保持相机开机拔插了一次 USB 线；Windows 用户请直接点「连接相机串口 (WebSerial)」。`;
+    } else if (e && (e.name === "SecurityError" || /Unable to claim|Access denied/i.test(e.message || ""))) {
+      box.innerHTML = `<strong>04DA:FFFE 被系统串口驱动或其他程序占用。</strong>`
+        + (PLATFORM.isWindows
+          ? `<br />Windows 下系统原生 <code>usbser.sys</code> 已托管该串口，请直接点击左侧「连接相机串口 (WebSerial)」即可（无需 Zadig）。`
+          : `<br />请关闭占用串口的终端/程序，或换用左侧「WebSerial」连接。`);
+    } else {
+      box.innerHTML = `<strong>WebUSB CDC 串口连接失败：</strong><code>${(e && e.message) || e}</code>`;
+    }
+    box.style.display = "block";
+  }
+}
+
+async function serialConnect() {
+  if ("serial" in navigator) {
+    return serialConnectWebSerial();
+  }
+  return serialConnectWebUsb();
+}
+
 async function serialDisconnect() {
+  const prev = serialTransport;
   serialReading = false;
+  serialTransport = null;
   try { if (serialReader) { await serialReader.cancel(); serialReader.releaseLock(); } } catch (_) {}
   try { if (serialWriter) { serialWriter.releaseLock(); } } catch (_) {}
   try { if (serialPort) { await serialPort.close(); } } catch (_) {}
   serialReader = null; serialWriter = null; serialPort = null;
+
+  if (usbSerialDev) {
+    const dev = usbSerialDev;
+    usbSerialDev = null;
+    try { if (usbSerialCommIface >= 0) await dev.releaseInterface(usbSerialCommIface); } catch (_) {}
+    try { if (usbSerialDataIface >= 0) await dev.releaseInterface(usbSerialDataIface); } catch (_) {}
+    try { await dev.close(); } catch (_) {}
+  }
+  usbSerialEpOut = 0; usbSerialEpIn = 0; usbSerialDataIface = -1; usbSerialCommIface = -1;
   setSerialUi(false);
-  log("[WebSerial] 已断开串口。");
+  if (prev) log(`[${prev === "webusb" ? "WebUSB CDC" : "WebSerial"}] 已断开串口。`);
 }
 
-function setSerialUi(connected) {
-  $("serialBadge").textContent = connected ? "已连接 DC-S9 (0210)" : "未连接";
+function setSerialUi(connected, tag = "") {
+  $("serialBadge").textContent = connected ? `已连接 DC-S9 (0210 · ${tag || "串口"})` : "未连接";
   $("serialBadge").className = "badge" + (connected ? " ok" : "");
   $("btnSerialDisconnect").disabled = !connected;
   $("btnInstall").disabled = !connected;
@@ -1046,11 +1484,11 @@ function setSerialUi(connected) {
 }
 
 async function serialCmd(text, timeoutMs = 700, idleMs = 110) {
-  if (!serialWriter) throw new Error("串口未连接");
+  if (!serialTransport) throw new Error("串口未连接");
   serialRxBuf = "";
   serialLastRxTime = performance.now();
   const enc = new TextEncoder().encode(text + "\r");
-  await serialWriter.write(enc);
+  await serialWriteRaw(enc);
   const start = performance.now();
   while (performance.now() - start < timeoutMs) {
     await sleep(18);
@@ -1060,6 +1498,22 @@ async function serialCmd(text, timeoutMs = 700, idleMs = 110) {
     }
   }
   return serialRxBuf;
+}
+
+if ("usb" in navigator && navigator.usb.addEventListener) {
+  navigator.usb.addEventListener("disconnect", (ev) => {
+    if (usbDev && ev.device === usbDev) {
+      usbDev = null;
+      usbProbeState = null;
+      $("btnUsbEnable").disabled = true;
+      $("btnUsbDisable").disabled = true;
+      log("[WebUSB] 检测到 04DA:2370 已断开连接。", "log-warn");
+    }
+    if (usbSerialDev && ev.device === usbSerialDev) {
+      log("[WebUSB CDC] 检测到 04DA:FFFE 已断开连接。", "log-warn");
+      serialDisconnect();
+    }
+  });
 }
 
 async function dqBytes(addrBig, nBytes) {
@@ -1119,7 +1573,7 @@ function buildCtlBytes(level, forceMode, resMask) {
 
 function setBusy(busy) {
   for (const id of ["btnInstall", "btnSwitchMode", "btnStatus", "btnUninstall", "btnSerialDisconnect"]) {
-    $(id).disabled = busy || !serialPort;
+    $(id).disabled = busy || !serialTransport;
   }
 }
 
@@ -1290,6 +1744,7 @@ $("btnUsbDiag").addEventListener("click", usbDiagFlow);
 $("btnUsbEnable").addEventListener("click", () => usbSetSelector(1));
 $("btnUsbDisable").addEventListener("click", () => usbSetSelector(0));
 $("btnSerialConnect").addEventListener("click", serialConnect);
+$("btnSerialConnectUsb").addEventListener("click", serialConnectWebUsb);
 $("btnSerialDisconnect").addEventListener("click", serialDisconnect);
 $("btnInstall").addEventListener("click", doInstall);
 $("btnSwitchMode").addEventListener("click", doSwitchMode);

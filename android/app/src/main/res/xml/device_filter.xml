@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Panasonic / Lumix DC-S9 service mode (raw vendor interface) -->
+    <usb-device vendor-id="1242" product-id="9072" />
+    <!-- Panasonic / Lumix DC-S9 CDC-ACM console after RAM 9340=1 -->
+    <usb-device vendor-id="1242" product-id="65534" />
+</resources>

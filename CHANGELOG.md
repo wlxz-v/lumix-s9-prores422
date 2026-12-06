@@ -4,6 +4,42 @@
 
 ## [Unreleased]
 
+### 网页激活器跨平台升级 — 安卓 Chrome 零 App 全流程（WebUSB CDC-ACM）
+
+- **第 2 步不再依赖 WebSerial**：新增内置纯 JS `WebUSB CDC-ACM` 串口引擎（`claimInterface` 数据/通信接口 → `SET_LINE_CODING 115200 8N1` → `SET_CONTROL_LINE_STATE DTR|RTS` → Bulk IN/OUT 异步收发 + `clearHalt` STALL 恢复），直接驱动 `04DA:FFFE` 标准 CDC-ACM 设备。桌面仍默认走原生 WebSerial，macOS/Linux 另提供 WebUSB 直连 `04DA:FFFE` 兜底；**安卓 Chrome / Edge 从「禁用按钮 + 要求桌面浏览器」改为直接可用**。
+- **动态端点解析与速率判定**：第 1 步不再硬编码端点号，自动解析 Bulk OUT/IN 与 `packetSize`，页面直接标注 `USB 3.x SuperSpeed (1024 B/包)` 与 `USB 2.0 High-Speed (512 B/包 · 服务模式易拒握)`。
+- **USB 热拔出监听**：`navigator.usb` 的 `disconnect` 事件自动释放句柄并刷新状态徽标，避免拔出后按钮假可用。
+- **一键无过滤扫描诊断**：区分 `04DA:2370`（含速率结论）/ `04DA:FFFE`（提示直跳第 2 步）/ 其它松下 PID（MTP·Tether）/ 空列表，并按 Android / Windows / macOS 给针对性排障。
+- **移动端布局适配**：三步准备卡片 + 窄屏单列大按钮 + 可折叠「多平台连接排查与 FAQ」（OTG 开关、C-to-A 转接头避开 PD 反向充电、USB 2.0 手机「电脑跑一次第 1 步、手机随时第 2 步热切换」保底用法）。
+- 修复 WebUSB 模式下 `setBusy()` 误判 `serialPort` 导致按钮被锁的隐蔽 Bug。
+- 产物 `web/index.html` 71 209 chars，派发器 496 B 与 `tools/mlprores.py` 逐字节同步；Node.js 四平台模拟（Android / macOS / Windows / iOS）全通过，`build_web.py --check` 与 `verify_project.py` 全绿。
+
+### 路线 A 安卓 App v0.2.0 — USB 诊断与真机兼容性
+
+- **新增 USB 总线诊断**（`UsbDiag.kt` + 界面诊断卡片）：一键扫描全部 USB 设备，输出 VID/PID、deviceName、每接口 class/subclass/protocol、每端点 address/direction/type/`maxPacketSize`，并直接判定链路速率（1024 B = USB 3.x SuperSpeed 可用；512 B = 降级 2.0，阶段 1 大概率失败）。总线为空时打印四条真机排查（OTG 开关 / C-to-C PD 反向协商 / 充电线无数据对 / 必须先服务模式后插线）。
+- **USB 权限改为广播 + 轮询双保险**：部分 ROM 与 Android 13/14 会吞 `requestPermission` 广播，现每 300 ms 轮询 `hasPermission()`、20 s 超时，任一路成功即继续。
+- **`launchMode="singleTop"` + `onNewIntent`**：系统在 `USB_DEVICE_ATTACHED` 命中 `device_filter.xml` 时自动授权并交付设备，缺此项会另起 Activity 导致权限与设备对象丢失。
+- **修正 `claimInterface` 顺序**：v0.1.0 在占用接口前发 `SET_INTERFACE`，而桌面端 `mlservice.py` 从不发该请求，松下私有接口会 STALL。现统一「先 claim（先不带 force，失败再 force），成功后才允许后续传输」。
+- **Level 3/4/5 文案对齐** `tools/mlprores.py` 的 `LEVEL_NAMES`：它们是菜单分流（split-422 / split-hq / split-dual），不是固定 4K 档。
+- **签名 keystore 固定到 `android/keystore/debug.keystore`**：构建脚本每次 `rm -rf` 构建目录会丢旧证书，导致升级安装 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`；现跨构建复用，正常升级 `adb install -r` 即可。
+- 产物 `dist_android/S9-ProRes-Activator-0.2.0-debug.apk`：1 233 518 B，sha256 `b272c732e1f423cda753bdc540c3b3c0f4986e895657504861e123dcf0dd84e9`；已在 q32g 模拟器安装启动并核验诊断卡片与自动扫描输出。
+- 新增 [`docs/06_安卓路线A与USB诊断手册.md`](docs/06_安卓路线A与USB诊断手册.md)：路线 A 五条硬前提、分层架构、v0.2.0 修的五个真问题、链路判定表、排障决策树、桌面端/安卓端字节一致性对照。
+
+### 新增
+
+- **安卓 USB-OTG 独立激活器 [`android/`](android/)**：把桌面端 Python + 网页两条通路完整搬到安卓手机 / 平板，用 USB Host 直连相机完成解锁，无需电脑、无需 Zadig、无需 WebSerial。
+  - 阶段 1（`04DA:2370` 服务模式，厂商接口 0xFF/0xA0/0xB0）只读校验机型后下发纯 RAM `9340=1`；
+  - 阶段 2（`04DA:FFFE` CDC-ACM 115200 8N1）逐条写入 496 B 派发器 + 32 B 控制块 + Bank-7 4K 补丁 + 钩子，全程逐字节回读校验；
+  - 代码为 `mlservice.py` / `mlconsole.py` / `mlprores.py` 的字节级移植；`S9Config.kt`（常量 + 派发器 qwords）由新增 [`tools/build_android.py`](tools/build_android.py) 从 `tools/mlprores.py` 自动生成并断言 sha256，`--check` 可校验漂移；
+  - UI 支持探测/置位、连接串口、一键安装、热切换、状态、还原；录制策略 Level 3/4/5/1/2/0，默认 4K/C4K ProRes HQ。
+
+### 构建
+
+- **安卓 APK 已完成真机编译并产出可安装包**：新增零 Gradle 手工构建流水线 [`android/scripts/build_apk.sh`](android/scripts/build_apk.sh)（aapt2 → javac → kotlinc → d8 → zipalign → apksigner），绕开本机 Gradle 在 Windows 上无法加载 `native-platform.dll` 的问题。
+  - 产物 [`dist_android/S9-ProRes-Activator-0.1.0-debug.apk`](dist_android/S9-ProRes-Activator-0.1.0-debug.apk)：1 225 326 B，sha256 `4d4a06258ee2d514e6a320daef1de2c0337320288cb75ba6d6447fcc460e3b2a`，v1/v2/v3 三段签名（`CN=Android Debug`）。
+  - 关键修复：d8 必须把 `kotlin-stdlib` 与 `kotlinx-coroutines` 一起作为输入，否则运行期 `ClassNotFoundException: kotlin.jvm.internal.Intrinsics`。
+  - 已在 q32g（Android 12 / x86_64）模拟器上 `adb install` 并启动验证：界面完整渲染、无崩溃；模拟器无 USB Host 属预期。
+
 ### 文档
 
 - **新增 [`docs/05_后续路线图与长效方案评估.md`](docs/05_后续路线图与长效方案评估.md)**：面向开发者的长效注入（关机不丢失）路线图，横向评估四条路线——**R1 Android OTG 独立 App**（零变砖，补齐手机无 WebSerial）、**R2 Type-C 迷你硬件激活棒**（树莓派 Zero 2W / aarch64 + libusb，零变砖）、**R3 eMMC 持久化引导**（高风险，列明 4 道生死红线并严禁进公测）、**R4 EEPROM 固化 `9340` 否决**；并附新固件锚点自动迁移与 NTSC / 多画幅扩展计划。

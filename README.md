@@ -41,15 +41,15 @@ DC-S9 搭载的 Socionext SC2006B 片内 **ProRes 硬件 ASIC、完整驱动与 
 3. 交互选择模式策略（推荐 **`[1] 菜单分流 ProRes 422`** 或 **`[2] 菜单分流 ProRes 422 HQ`**），自动写入派发器 + 4K Bank-7 补丁并逐字节回读校验。
 4. 拔掉 USB 线即可使用相机原生菜单自由选择录制原厂 MOV 或 ProRes；保持开机即可持续生效，关机自动 100% 恢复原厂。
 
-### 路径 B（最推荐 · 图形界面）：离线网页激活器（Windows 免 Zadig 本机 WinUSB 桥接 + WebSerial）
+### 路径 B（最推荐 · 跨平台图形界面）：离线网页激活器（桌面 + 安卓 Chrome 全流程）
 
-> 单个自包含 HTML 文件 [`web/index.html`](web/index.html)，零外部 CDN、100% 离线，内置与 `mlprores.py` 逐字节一致的派发器（由 `tools/build_web.py` 自动生成并校验）。
+> 单个自包含 HTML 文件 [`web/index.html`](web/index.html)，零外部 CDN、100% 离线，内置与 `mlprores.py` 逐字节一致的派发器（由 `tools/build_web.py` 自动生成并校验）。支持 **Windows / macOS / Linux / Android（Chrome / Edge）**——桌面端第 2 步走 WebSerial，**安卓端自动启用纯 JS 内置 WebUSB CDC-ACM 串口驱动（`04DA:FFFE`）**，免装手机 App 即可在浏览器内完成两阶段全流程。
 
 1. **Windows 推荐（免 Zadig 驱动替换）**：直接双击根目录 [`启动网页激活器.bat`](启动网页激活器.bat)（通过 [`tools/web_server.py`](tools/web_server.py) 启动 `http://localhost:8765/` 本机 WinUSB 桥接服务并自动打开 Chrome/Edge）。
    - *为什么推荐本地启动？* Windows 10/11 自带 `winusb.inf` 会自动驱动 `04DA:2370` 但不写 `DeviceInterfaceGUIDs`，因此纯浏览器 WebUSB 会显示「无兼容设备」，而本地桥接直接复用本机 WinUSB 通道，**免装 Zadig 即可一键完成第 1 步**，随后第 2 步直连 WebSerial（`COMx`）！
-2. **macOS / Linux / 在线版**：桌面端 Chrome / Edge 直接访问 **<https://wlxz-v.github.io/lumix-s9-prores422/>**（macOS 无需驱动直接可用；Windows 用在线版第 1 步需先用 Zadig 为 `04DA:2370` 写入 WinUSB 接口 GUID，或先通过路径 A/本地桥接开启串口后直接进第 2 步）。
-3. **操作流程**：第 1 步「只读校验 → 写入 RAM `9340=1`」→ 保持相机开机拔插 USB 线 → 第 2 步「连接相机串口」→ 勾选「菜单分流 · ProRes 422 / HQ」→「一键安装并校验 ProRes」。
-   *(注：手机/平板无 WebSerial，无法完成第 2 步注入，请使用桌面端 Chrome / Edge。)*
+2. **Android / macOS / Linux 在线版**：使用 **Chrome / Edge** 直接访问 **<https://wlxz-v.github.io/lumix-s9-prores422/>**（Android 需打开系统 OTG 开关并配合 USB 3.0 线/OTG 转接头；macOS / Linux 免驱直连；Windows 用在线版第 1 步需先用 Zadig 为 `04DA:2370` 写入 WinUSB 接口 GUID，或先通过路径 A/本地桥接开启串口后直接进第 2 步）。
+3. **操作流程**：第 1 步「只读校验 → 写入 RAM `9340=1`」→ 保持相机开机拔插 USB 线 → 第 2 步「连接相机串口」（桌面自动走 WebSerial，安卓自动走 WebUSB CDC-ACM）→ 勾选「菜单分流 · ProRes 422 / HQ」→「一键安装并校验 ProRes」。
+   *(注：仅 iOS / Safari / Firefox 受浏览器限制不支持 WebUSB/WebSerial。)*
 
 ### 路径 C（SD 卡 Q 键菜单分发）：拷入 SD 卡，Q 键菜单增加 `PRORES 422 HQ` 模块
 
@@ -59,6 +59,16 @@ DC-S9 搭载的 Socionext SC2006B 片内 **ProRes 硬件 ASIC、完整驱动与 
 2. 插卡开机，按机背 **Q 键**打开扩展菜单，菜单中自动出现 **`PRORES 422 HQ`** 功能模块。
 3. 选中按 **SET** 即可在机内循环切换：**第 1 次 → 菜单分流 ProRes 422 (`MOV 422/10-L` 录 422，`MOV 420` 留原厂) → 第 2 次 → 菜单分流 ProRes 422 HQ → 第 3 次 → OFF（原厂透传）**。
 4. 如需固定单模式或全局模式，可使用 [`dist_sd_card/optional_fixed_modes/`](dist_sd_card/optional_fixed_modes/) 下的 5 个变体，或用 `tools/mlmenu_prores.py build` 自定义。
+
+### 路径 D（手机 / 平板）：Android USB-OTG 独立 App
+
+> 面向没有电脑、只有安卓手机的场景。用 **USB-OTG** 直连相机，把服务模式置位（`9340=1`）与串口注入两步全部在手机上完成，**纯 RAM、零 Zadig、零 WebSerial**。
+
+1. 直接装预构建包 `dist_android/S9-ProRes-Activator-0.2.0-debug.apk`（1 233 518 B，sha256 `b272c732…f0dd84e9`）；要自己构建就走 `bash android/scripts/build_apk.sh`（零 Gradle）。详见 [android/README.md](android/README.md) 与 [docs/06_安卓路线A与USB诊断手册.md](docs/06_安卓路线A与USB诊断手册.md)。
+2. **先看 App 里的「USB 总线诊断」**：列表为空说明手机没枚举（查 OTG 开关、别用 C-to-C 直连、换带 SuperSpeed 的线）；Bulk 包长 512 B 说明降级到 USB 2.0，阶段 1 大概率失败。
+3. 相机进 **服务模式** → OTG 连接手机 → App 内「探测设备」→「开启 9340=1」。
+4. 保持相机开机拔插 USB 线并切到 **串口 / CDC 模式** → App 内「连接串口 / 核验身份」→ 选策略 →「一键安装并校验」。
+5. 拔线即可在相机原生菜单自由录 MOV / ProRes；支持「热切换策略」「查看状态」「还原原厂」。
 
 ### 进阶 CLI（Windows 命令行手动操作）
 
@@ -96,6 +106,8 @@ python tools/mlprores.py uninstall --port COM3                 # 恢复原厂指
 | [docs/03_前期测试全过程与问题解决方案.md](docs/03_前期测试全过程与问题解决方案.md) | 从固件解包、菜单否证、偏移 `0x1CD4CA0` 勘误、FHD 首录、P2 2×2 实验（含 `0x407` 跨制式黑屏事故与 `mlbootprobe` 定位 `0x11C87EF50` 空桩）、P3 4K/C4K 三连解锁全记录与 10 大避坑解法 |
 | [docs/04_原始文件对照与校验台账.md](docs/04_原始文件对照与校验台账.md) | L0 官方固件 `S9___V21.bin`、5 轮 AES 解包与 LZ4 解压、L1 分区与 6 处关键原厂机器码锚点、L2 载荷哈希与独立模块总览 |
 | [docs/05_后续路线图与长效方案评估.md](docs/05_后续路线图与长效方案评估.md) | 长效注入（关机不丢失）四条路线评估：Android OTG App / Type-C 硬件激活棒（零变砖）/ eMMC 持久化引导（高风险的 4 道红线）/ EEPROM 否决理由，以及新固件与 NTSC 扩展计划 |
+| [docs/06_安卓路线A与USB诊断手册.md](docs/06_安卓路线A与USB诊断手册.md) | 路线 A（手机 USB Host 直连相机）：五条硬前提、App 分层架构、v0.2.0 修的五个真问题、链路判定表（1024/512/64 B 包长含义）、真机排障决策树、构建与产物 |
+| [android/README.md](android/README.md) | **安卓 USB-OTG 独立 App**：构建方式、两阶段（服务模式置位 + 串口注入）使用流程、录制策略与安全边界、故障排查 |
 
 ---
 
@@ -116,6 +128,7 @@ lumix-s9-prores422/
 │   ├── web_server.py                      # 【核心】本机 127.0.0.1 网页激活器静态服务 + WinUSB 桥接（免 Zadig）
 │   ├── mlwindrv.py                        # Windows USB 驱动与 DeviceInterfaceGUIDs 诊断器
 │   ├── build_web.py                       # 网页激活器自动同步生成器与字节码校验器
+│   ├── build_android.py                   # 安卓 App 常量生成器（从 mlprores.py 生成 S9Config.kt 并校验 sha）
 │   ├── mlusb.py                           # USB 3 枚举检查（VID 0x04DA / PID 0x2370）
 │   ├── mlservice.py                       # 纯 WinUSB 临时置位 RAM 9340=1（零 EEPROM 写入）
 │   ├── mlconsole.py                       # Windows 原生 Win32 串口控制台客户端
@@ -127,6 +140,10 @@ lumix-s9-prores422/
 │   ├── dump_modes.py                      # 离线 661×60 B 录制模式表普查工具
 │   ├── verify_project.py                  # 一键全项目离线校验器（含派发器、向导、网页同步、S9M1/S9C1、原厂锚点）
 │   └── unpack/                            # 官方 UPD 5 轮 AES 解包器 (Node ESM) + LZ4 解压脚本
+├── android/                               # 【手机端】USB-OTG 独立 App（Kotlin，S9Config.kt 由 tools/build_android.py 生成）
+│   ├── README.md                          # 构建与两阶段使用说明
+│   ├── tools/build_android.py → ../tools/build_android.py  # 派发器/锚点常量生成器（在仓库根 tools/ 下）
+│   └── app/src/main/java/com/iriscode/s9prores/  # USB/串口/派发器注入实现
 ├── dist_sd_card/                          # 【分发包】可直接拷入 SD 卡根目录的 Q 键菜单插件包
 │   ├── S9MENU2.BIN                        # 默认分流循环版：PRORES 422 HQ（Split 422 -> Split HQ -> OFF）
 │   ├── README_拷卡说明.txt                 # 终端用户三步拷卡说明

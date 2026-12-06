@@ -178,6 +178,8 @@ def main() -> int:
          [py, os.path.join("tools", "build_web.py"), "--check"]),
         ("8b. web_server.py --self-check（本机 WinUSB 桥接服务离线自检）",
          [py, os.path.join("tools", "web_server.py"), "--self-check"]),
+        ("8c. build_android.py --check（安卓 App S9Config.kt 与 mlprores.py 字节级同步校验）",
+         [py, os.path.join("tools", "build_android.py"), "--check"]),
     ]:
         if not run_step(title, cmd):
             failures += 1
