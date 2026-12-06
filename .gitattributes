@@ -1,0 +1,27 @@
+# 统一换行符策略
+* text=auto eol=lf
+
+# Windows 批处理必须是 CRLF，否则 cmd.exe 解析错位（中文会乱码/截断）
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制载荷与固件：禁止任何换行/文本转换
+*.BIN binary
+*.bin binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.ico binary
+
+# 文档与代码统一 LF
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.yml text eol=lf
+*.html text eol=lf
+
+# GitHub 语言统计：第三方解包工具不计入主语言
+tools/unpack/lumix-upd-toolkit/* linguist-vendored
+web/index.html linguist-detectable=false

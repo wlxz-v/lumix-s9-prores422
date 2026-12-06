@@ -1,0 +1,29 @@
+{
+  "name": "open-camera-firmware",
+  "version": "2.0.0",
+  "description": "Modular zero-dependency CLI to inspect, decrypt, unpack, repack, and re-sign camera firmwares (Panasonic Lumix, Leica, Fujifilm).",
+  "type": "module",
+  "main": "open-camera-firmware.mjs",
+  "bin": {
+    "open-camera-firmware": "./open-camera-firmware.mjs",
+    "lumix-fw": "./lumix_fw_tool.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "panasonic",
+    "lumix",
+    "leica",
+    "fujifilm",
+    "firmware",
+    "reverse-engineering",
+    "mn10300",
+    "mn103s",
+    "mt19937",
+    "ghidra",
+    "camera-modding"
+  ],
+  "author": "iampaulc",
+  "license": "MIT"
+}

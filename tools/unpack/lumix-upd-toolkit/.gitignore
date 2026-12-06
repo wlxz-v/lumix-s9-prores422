@@ -1,0 +1,9 @@
+node_modules/
+*.bin
+*.exe
+*.elf
+*.log
+*.tmp*
+decrypted_partitions/
+decompiled/
+ghidra_work/

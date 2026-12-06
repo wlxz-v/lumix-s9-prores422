@@ -1,0 +1,7 @@
+# 运行期真机联机工具（mlusb / mlservice / mlconsole / mlprores install|mode|status|uninstall|build-s9c1）
+# 全部使用 Python 3 标准库 + Windows Win32/WinUSB ctypes，零第三方依赖。
+#
+# 仅在离线运行 ARM64 反汇编自检（selftest / verify_project.py）时需要 capstone：
+capstone>=5.0.0
+# 可选：加速 tools/unpack/unlz4_06.py 解压 06_compress_pr.bin（未安装时自动回退到内置纯 Python LZ4）
+# lz4>=4.0.0

@@ -1,0 +1,104 @@
+name: BUG 反馈 / Bug Report
+description: 公测期间提交 ProRes 解锁异常、向导或网页激活器问题
+title: "[BUG] "
+labels: ["bug", "beta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢公测！请尽量填全下面的信息，缺项会让排查慢很多。
+        **提交前请先跑一次 `python tools/verify_project.py` 并粘贴结果。**
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: 出问题的部分
+      options:
+        - Windows 一键向导 (quick_unlock.py / .bat)
+        - 网页激活器 (web/index.html)
+        - CLI (mlprores.py / mlservice.py / mlconsole.py)
+        - SD 卡菜单插件 (S9MENU2.BIN / optional_fixed_modes)
+        - 分流派发器策略 (split-422 / split-hq / 422 / hq / off)
+        - 文档错误或缺失
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: fw
+    attributes:
+      label: 相机固件版本
+      description: 机身菜单 → 设置 → 版本显示，例如 V2.1 / 0210
+      placeholder: "V2.1 (0210)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 录制规格
+      options:
+        - FHD 25p / MOV 422 10-L
+        - FHD 25p / MOV 420 10-L
+        - 4K 25p / MOV 422 10-L
+        - C4K 25p / MOV 422 10-L
+        - 4K 25p / MOV 420 10-L
+        - MP4 或其他（本不应被拦截）
+        - 其他 / 不确定
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 相机屏幕报错？黑屏？文件没生成？ProRes 文件打不开？
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 插卡开机，按 Q 键
+        2. 选中 PRORES 422 HQ，按 SET
+        3. 进入视频菜单选 MOV 422/10-L 25p
+        4. 按录制……
+    validations:
+      required: true
+
+  - type: textarea
+    id: verify
+    attributes:
+      label: verify_project.py 输出
+      description: 运行 python tools/verify_project.py 后粘贴完整输出（含 --require-fw 更好）
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 遥测 / 控制台日志
+      description: 若有 python tools/mlconsole.py 或 mlprores.py status 输出请粘贴
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: env
+    attributes:
+      label: 运行环境
+      placeholder: |
+        Windows 11 23H2 / Python 3.12.4 / Chrome 131
+        是否安装 capstone: 是
+    validations:
+      required: true

@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db
+
+# 排除大体积官方原厂固件与解包分区（用户按 firmware/README.md 自行获取与复现）
+firmware/*.bin
+firmware/*.zip
+firmware/partitions.json

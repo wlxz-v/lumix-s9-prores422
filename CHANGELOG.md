@@ -1,0 +1,44 @@
+# Changelog
+
+本项目遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
+
+## [0.9.0-beta.1] — 2026-12-06
+
+首个公开测试（Public Beta）版本。目标是让 **纯原厂、未做任何激活的 DC-S9（FW 0210）**
+用户零风险、零刷机地用上 Apple ProRes 422 / ProRes 422 HQ 内录，并在机内自由选择
+录制「原厂 MOV」还是「ProRes」。
+
+### 新增功能
+
+- **原生菜单分流派发器（Split-Mode）**：ARM64 派发器按固件 60 字节模式表项自动识别
+  `MOV 422/10-bit`（`codec==5 && prof==2`）与 `MOV 420/10-bit`（`codec==8 && f1c==2`），
+  `MP4` / `MP4 Lite` / 代理 / 120p VFR 永不拦截。提供 6 档策略：
+  `split-422`、`split-hq`、`split-dual`、`422`、`hq`、`off`。
+- **Windows 一键交互向导** `quick_unlock.py` + `一键启动_ProRes解锁向导.bat`：
+  自动识别服务模式 `04DA:2370`、核验机身 `DSCD641` 与 EEPROM 零改动、写入纯 RAM
+  `9340=1`、自动捕获拔插后的 `COMx` 并完成安装 / 遥测 / 热切换 / 无损卸载。
+- **单文件离线网页激活器** `web/index.html`（WebUSB + WebSerial）：由 `build_web.py`
+  从 `mlprores.py` 自动注入 496 B 派发器，字节码与 `mlservice.py` / `mlprores.py` 逐字节一致。
+- **SD 卡 Q 键菜单插件** `dist_sd_card/S9MENU2.BIN`（S9M1 自研插件）与 5 个固定模式变体。
+- **S9C1 卡上载荷** `payloads/card-S9PRORES-4K.BIN` / `card-S9PRORES-FHD.BIN`。
+
+### 安全模型
+
+- **100% RAM-only**：不写 Flash、不写 eMMC、不写 EEPROM；断电即完全恢复原厂。
+- 所有写操作前均先读回校验；安装后再次回读校验；提供双向无损卸载（`uninstall` / OFF）。
+- 离线回归覆盖：派发器 112/112 指令反汇编、66/66 ProRes 目标档位、16/16 分流判别、
+  S9C1 2/2、S9M1 7/7、`build_web --check` 10/10 数据包逐字节一致。
+
+### 已知限制
+
+- 本版本的分流派发器、向导与网页激活器已完成**全量离线协议与固件表验证**，
+  尚待更多用户真机试拍确认。
+- **纯原厂裸机「不接电脑、纯插卡冷开机自动生效」不可实现**：官方固件带整包 ECDSA P-256
+  签名，且原生启动链与菜单服务均无扫卡执行入口。写 eMMC 引导属于高风险变砖操作，
+  本项目不提供、不分发。
+- ProRes RAW 受传感器 Bayer 层限制，本项目不含（见 `docs/` 相关分析）。
+
+### 反馈
+
+公测期请使用 [BUG 反馈模板](.github/ISSUE_TEMPLATE/bug_report.yml) 提交问题，
+并附上 `python tools/verify_project.py` 的完整输出与相机固件版本（机身菜单可查）。
